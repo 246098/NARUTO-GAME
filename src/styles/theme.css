@@ -154,6 +154,147 @@ body,
   filter: brightness(1.08);
 }
 
+.station-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transform-origin: bottom center;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease;
+}
+
+.station-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.06) drop-shadow(0 4px 12px rgba(251, 191, 36, 0.38));
+}
+
+.station-btn:active,
+.station-btn.is-pressed {
+  transform: scale(0.91);
+  filter: brightness(1.22) drop-shadow(0 0 14px rgba(251, 191, 36, 0.92));
+}
+
+.station-btn.is-activating {
+  animation: stationActivatePunch 0.16s ease-out forwards;
+}
+
+@keyframes stationActivatePunch {
+  0% {
+    transform: scale(0.91);
+    filter: brightness(1.25) drop-shadow(0 0 16px rgba(251, 191, 36, 0.95));
+  }
+  55% {
+    transform: scale(1.06);
+    filter: brightness(1.18) drop-shadow(0 0 18px rgba(254, 240, 138, 0.95));
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1.04);
+  }
+}
+
+.station-front-aura {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 146px;
+  height: 44px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: stationAuraPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes stationAuraPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translateX(-50%) scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+.tap-ripple-ring {
+  position: absolute;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2.5px solid #fef08a;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.85), inset 0 0 12px rgba(251, 191, 36, 0.45);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.3);
+  animation: tapRippleRing 0.42s ease-out forwards;
+  z-index: 9;
+}
+
+@keyframes tapRippleRing {
+  0% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.48);
+  }
+}
+
+.portal-btn-textured {
+  position: relative;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease;
+}
+
+.portal-btn-textured:hover {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.08) drop-shadow(0 4px 10px rgba(251, 191, 36, 0.45));
+}
+
+.portal-btn-textured:active {
+  transform: scale(0.9);
+  filter: brightness(1.22) drop-shadow(0 0 12px rgba(254, 240, 138, 0.9));
+}
+
+.station-pill-bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(46, 26, 12, 0.84), rgba(22, 11, 5, 0.9));
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(254, 240, 138, 0.25);
+}
+
+.station-pill {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #fde68a;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.station-pill.is-active {
+  color: #2c1303;
+  background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+  border-color: #fffbeb;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+}
+
+.station-pill:active {
+  transform: scale(0.92);
+}
+
 @keyframes chakraFlame {
   0%, 100% {
     transform: translateY(0px) scaleY(1);

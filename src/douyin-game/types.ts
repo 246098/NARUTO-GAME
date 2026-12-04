@@ -22,6 +22,13 @@ export interface ActiveBattleState {
   lastTick: number;
 }
 
+export interface TapEffectState {
+  id: string;
+  x: number;
+  y: number;
+  startTime: number;
+}
+
 export interface DouyinAppContext {
   state: GameState;
   setState: (updater: GameState | ((prev: GameState) => GameState)) => void;
@@ -48,6 +55,9 @@ export interface DouyinAppContext {
   ringAngle: number;
   rotateRingStep: (deltaDeg: number) => void;
   rotateStationToFront: (baseAngle: number) => void;
+  pressedHitId: string | null;
+  tapEffect: TapEffectState | null;
+  triggerTapEffect: (id: string, x: number, y: number) => void;
 
   lineupSlot: number;
   setLineupSlot: (slot: number) => void;

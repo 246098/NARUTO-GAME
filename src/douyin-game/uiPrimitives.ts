@@ -1,3 +1,4 @@
+import { DOCK_ICON_ASSETS } from '../data/homeAssets';
 import { WAR_VILLAGES } from '../data/nationalWar';
 import { Element, GameState, NinjaTemplate } from '../data/types';
 import { playerExpToNext } from '../engine/store';
@@ -676,7 +677,13 @@ export function drawBottomDock(
       fillRoundRect(ctx, 4 + idx * cellW + 2, y + 5, cellW - 4, DOCK_H - 9, 8, glow, '#d4b872', 1.4);
     }
 
-    drawDockIcon(ctx, item.id, cx, y + 23);
+    const dockAsset = DOCK_ICON_ASSETS[item.id as keyof typeof DOCK_ICON_ASSETS];
+    const dockImg = dockAsset ? surface.loadImage(dockAsset) : null;
+    if (dockImg) {
+      ctx.drawImage(dockImg, cx - 17, y + 5, 34, 34);
+    } else {
+      drawDockIcon(ctx, item.id, cx, y + 23);
+    }
 
     drawOutlineText(ctx, item.label, cx, y + 48, {
       size: 11.5,

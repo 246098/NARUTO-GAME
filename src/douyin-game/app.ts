@@ -8,7 +8,7 @@ import { clearGameRaw, registerWebRewardAdHandler } from '../platform/douyin';
 import { RuntimeSurface, createBrowserCanvasSurface, createDouyinSurface } from './platformAdapter';
 import { renderHomeScreen } from './screens/homeRenderer';
 import { renderBattleOverlay, renderSubScreen } from './screens/subScreens';
-import { ActiveBattleState, DouyinAppContext, HomeModalType } from './types';
+import { ActiveBattleState, DouyinAppContext, HomeModalType, TapEffectState } from './types';
 import {
   DouyinTab,
   FONT_FAMILY,
@@ -34,6 +34,8 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
   let ringAnimStartAngle = 0;
   let ringAnimStartTime = 0;
   let ringAnimating = false;
+  let pressedHitId: string | null = null;
+  let tapEffect: TapEffectState | null = null;
 
   let lineupSlot = 0;
   let lineupModal: null | 'swap' | 'growth' = null;
@@ -156,6 +158,16 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
     },
     rotateRingStep,
     rotateStationToFront,
+    get pressedHitId() {
+      return pressedHitId;
+    },
+    get tapEffect() {
+      return tapEffect;
+    },
+    triggerTapEffect: (id: string, x: number, y: number) => {
+      tapEffect = { id, x, y, startTime: Date.now() };
+      markDirty();
+    },
 
     get lineupSlot() {
       return lineupSlot;
@@ -256,6 +268,15 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
       startRingAngle = ringAngle;
       startScrollY = scrollY;
       dragMode = 'none';
+      pressedHitId = null;
+      for (let i = hits.length - 1; i >= 0; i--) {
+        const h = hits[i];
+        if (lx >= h.x && lx <= h.x + h.w && ly >= h.y && ly <= h.y + h.h) {
+          pressedHitId = h.id;
+          markDirty();
+          break;
+        }
+      }
       if (tab === 'home' && !homeModal && !activeBattle && ly >= stageBounds.y && ly <= stageBounds.y + stageBounds.h) {
         ringAnimating = false;
       }
@@ -276,8 +297,16 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
           Math.abs(dx) > Math.abs(dy)
         ) {
           dragMode = 'ring';
+          if (pressedHitId) {
+            pressedHitId = null;
+            markDirty();
+          }
         } else if (tab !== 'home' && !lineupModal && !snatchPicker && !gachaResults && !activeBattle && Math.abs(dy) > 7) {
           dragMode = 'scroll';
+          if (pressedHitId) {
+            pressedHitId = null;
+            markDirty();
+          }
         }
       }
 
@@ -292,6 +321,10 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
     onUp: (lx, ly) => {
       if (!pointerDown) return;
       pointerDown = false;
+      if (pressedHitId) {
+        pressedHitId = null;
+        markDirty();
+      }
       const dx = lx - downX;
       const dy = ly - downY;
 
@@ -313,6 +346,13 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
         for (let i = hits.length - 1; i >= 0; i--) {
           const h = hits[i];
           if (lx >= h.x && lx <= h.x + h.w && ly >= h.y && ly <= h.y + h.h) {
+            sound.playTap();
+            tapEffect = {
+              id: h.id,
+              x: h.x + h.w / 2,
+              y: h.y + h.h / 2,
+              startTime: Date.now(),
+            };
             h.onTap();
             markDirty();
             break;
@@ -358,8 +398,13 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
       dirty = true;
     }
 
+    if (tapEffect && now - tapEffect.startTime > 420) {
+      tapEffect = null;
+      dirty = true;
+    }
+
     // Home animations & live battle advance smoothly
-    if (tab === 'home' || activeBattle || dirty || now - lastFrameNow > 500) {
+    if (tab === 'home' || activeBattle || tapEffect || dirty || now - lastFrameNow > 500) {
       lastFrameNow = now;
       dirty = false;
       hits.length = 0;

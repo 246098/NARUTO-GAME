@@ -109,6 +109,7 @@ Get-ChildItem -Path $pubAssets -Recurse -File | ForEach-Object {
   $ext = $_.Extension.ToLowerInvariant()
   if ($ext -eq '.svg') { return }
   $rel = $_.FullName.Substring($pubAssets.Length + 1)
+  if ($rel -eq 'bg\\home_village_day.jpg') { return }
   $target = Join-Path $dstAssets $rel
   if ($ext -eq '.jpg' -or $ext -eq '.jpeg') {
     if ($rel -like 'cards*') {

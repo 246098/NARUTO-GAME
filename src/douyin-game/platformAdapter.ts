@@ -28,7 +28,7 @@ interface ImageEntry {
 }
 
 function normalizeAssetPath(src: string): string {
-  return src.replace(/^\/+/, '');
+  return src.replace(/^\.\//, '').replace(/^\/+/, '');
 }
 
 function createImageCache(isDouyin: boolean, onLoaded: () => void) {
