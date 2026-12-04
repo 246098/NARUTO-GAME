@@ -1,0 +1,14 @@
+{
+  "compileType": "game",
+  "minigameRoot": "dist-douyin/",
+  "libVersion": "2.93.0",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true
+  },
+  "appid": "tt_shinobi_lord_demo_appid",
+  "projectname": "忍界大人-和风卡牌小游戏"
+}

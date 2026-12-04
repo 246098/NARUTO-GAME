@@ -1,7 +1,14 @@
 import React from 'react';
-import { Home, Users, Swords, Gem, Flag, ShoppingBag } from 'lucide-react';
+import {
+  DockBagIcon,
+  DockCampaignIcon,
+  DockDuelIcon,
+  DockHomeIcon,
+  DockShopIcon,
+  DockTeamIcon,
+} from './ClassicHomeIcons';
 
-export type NavTab = 'home' | 'lineup' | 'campaign' | 'treasure' | 'war' | 'shop';
+export type NavTab = 'home' | 'lineup' | 'bag' | 'campaign' | 'treasure' | 'war' | 'shop';
 
 interface BottomNavProps {
   active: NavTab;
@@ -10,26 +17,25 @@ interface BottomNavProps {
 }
 
 const ITEMS: Array<{ id: NavTab; label: string; icon: React.ComponentType<{ size?: number }> }> = [
-  { id: 'home', label: '首页', icon: Home },
-  { id: 'lineup', label: '阵容', icon: Users },
-  { id: 'campaign', label: '历练', icon: Swords },
-  { id: 'treasure', label: '夺宝', icon: Gem },
-  { id: 'war', label: '国战', icon: Flag },
-  { id: 'shop', label: '商城', icon: ShoppingBag },
+  { id: 'home', label: '首页', icon: DockHomeIcon },
+  { id: 'lineup', label: '队伍', icon: DockTeamIcon },
+  { id: 'bag', label: '背包', icon: DockBagIcon },
+  { id: 'campaign', label: '历练', icon: DockCampaignIcon },
+  { id: 'treasure', label: '切磋', icon: DockDuelIcon },
+  { id: 'shop', label: '商城', icon: DockShopIcon },
 ];
 
 export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }) => {
   return (
     <nav
+      className="classic-dock-bg"
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(6, 1fr)',
-        background: 'linear-gradient(180deg, #21162c 0%, #0e0a16 100%)',
-        borderTop: '1.5px solid rgba(245, 158, 11, 0.42)',
-        padding: '6px 5px 8px',
+        padding: '4px 4px 5px',
         gap: 3,
-        zIndex: 20,
-        boxShadow: '0 -4px 18px rgba(0,0,0,0.55)',
+        zIndex: 25,
+        flexShrink: 0,
       }}
     >
       {ITEMS.map((item) => {
@@ -39,41 +45,50 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
           <button
             key={item.id}
             onClick={() => onChange(item.id)}
+            className="home-pressable"
             style={{
               position: 'relative',
               background: isActive
-                ? 'linear-gradient(180deg, rgba(220,38,38,0.45), rgba(180,83,9,0.28))'
+                ? 'radial-gradient(circle at 50% 42%, rgba(163, 230, 53, 0.32) 0%, rgba(20, 83, 45, 0.72) 72%, rgba(15, 23, 42, 0.85) 100%)'
                 : 'transparent',
-              border: isActive
-                ? '1px solid rgba(254, 240, 138, 0.58)'
-                : '1px solid transparent',
-              borderRadius: 11,
-              padding: '5px 2px',
+              border: isActive ? '1.5px solid #d4b872' : '1.5px solid transparent',
+              borderRadius: 9,
+              padding: '2px 2px 3px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 3,
-              color: isActive ? '#fde68a' : '#94a3b8',
+              gap: 0,
               cursor: 'pointer',
-              fontSize: 11,
-              fontWeight: isActive ? 900 : 600,
-              boxShadow: isActive ? '0 0 12px rgba(245, 158, 11, 0.25)' : 'none',
+              boxShadow: isActive
+                ? '0 0 10px rgba(250, 204, 21, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45)'
+                : 'none',
             }}
           >
-            <Icon size={17} />
-            <span>{item.label}</span>
+            <Icon size={34} />
+            <span
+              className={isActive ? 'outline-gold' : 'outline-white'}
+              style={{
+                fontSize: 11.5,
+                fontWeight: 900,
+                lineHeight: 1.05,
+                marginTop: -2,
+              }}
+            >
+              {item.label}
+            </span>
             {badges?.[item.id] && (
               <span
                 style={{
                   position: 'absolute',
-                  top: 3,
-                  right: 9,
-                  width: 7,
-                  height: 7,
+                  top: 2,
+                  right: 6,
+                  width: 9,
+                  height: 9,
                   borderRadius: '50%',
-                  background: '#ef4444',
-                  boxShadow: '0 0 6px #ef4444',
+                  background: 'radial-gradient(circle at 30% 30%, #fca5a5, #dc2626 70%)',
+                  border: '1px solid #fff',
+                  boxShadow: '0 1px 4px rgba(0,0,0,0.75)',
                 }}
               />
             )}

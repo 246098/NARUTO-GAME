@@ -1,33 +1,84 @@
-import React, { useState } from 'react';
-import {
-  Sparkles,
-  BookOpen,
-  Package,
-  CalendarCheck,
-  Tv,
-  Rocket,
-  RotateCcw,
-  Swords,
-  ShieldAlert,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Rocket, RotateCcw, ShieldCheck, Sparkles, CalendarCheck, Tv, Trophy, Award } from 'lucide-react';
 import { NINJAS, NINJA_MAP } from '../data/ninjas';
-import { SKILLS } from '../data/skills';
-import { GameState } from '../data/types';
-import { computeNinjaStats, computeTeamCombatPower } from '../engine/stats';
+import { WAR_VILLAGES } from '../data/nationalWar';
+import { GameState, NinjaInstance } from '../data/types';
+import { computeNinjaStats, computeTeamCombatPower, getCurrentWarRank } from '../engine/stats';
 import { synthesizeNinjaFromFragments } from '../engine/progression';
 import { getTodayKey } from '../engine/nationalWar';
 import { showRewardedAd } from '../platform/douyin';
 import { NavTab } from '../components/BottomNav';
 import { NinjaPortrait } from '../components/NinjaPortrait';
+import {
+  ClassicMedalStatIcon,
+  ClassicShieldStatIcon,
+  ClassicSwordStatIcon,
+  FloatChestIcon,
+  FloatDailyIcon,
+  FloatEventIcon,
+  FloatExpIcon,
+  FloatInheritIcon,
+  FloatRankIcon,
+  FloatSevenDayIcon,
+  FloatSuperNinjaIcon,
+  FloatTradeIcon,
+  FloatWheelIcon,
+  HomeBoundarySteleSvg,
+  HomeDojoSvg,
+  HomeMansionSvg,
+  HomeRelicAltarSvg,
+  PlazaRingTrackSvg,
+  PlazaVillageSealSvg,
+  PortalArenaIcon,
+  PortalOrgIcon,
+  PortalStageIcon,
+  PortalTreasureIcon,
+  PortalWarIcon,
+  SubStripIcon,
+  SubStripKey,
+} from '../components/ClassicHomeIcons';
 import { DanIcon, PeaceShieldIcon, PillIcon, RecruitTokenIcon } from '../components/GameIcons';
+
+export interface NavigateOptions {
+  treasureSubTab?: 'snatch' | 'arena';
+  shopSubTab?: 'gacha' | 'items';
+  lineupSlot?: number;
+}
 
 interface HomeScreenProps {
   state: GameState;
   setState: React.Dispatch<React.SetStateAction<GameState>>;
-  onNavigate: (tab: NavTab) => void;
+  onNavigate: (tab: NavTab, opts?: NavigateOptions) => void;
   onToast: (msg: string) => void;
   onResetSave: () => void;
 }
+
+type HomeModal = null | 'codex' | 'feed' | 'activity' | 'sevenDay' | 'mansion' | 'stele' | 'inherit';
+
+interface RingStation {
+  id: 'mansion' | 'stele' | 'relic' | 'dojo';
+  label: string;
+  baseAngle: number;
+  width: number;
+}
+
+const RING_STATIONS: RingStation[] = [
+  { id: 'mansion', label: '忍宅总览', baseAngle: 0, width: 146 },
+  { id: 'stele', label: '忍界碑', baseAngle: 90, width: 132 },
+  { id: 'relic', label: '秘宝殿', baseAngle: 180, width: 132 },
+  { id: 'dojo', label: '演武馆', baseAngle: 270, width: 132 },
+];
+
+const SUB_STRIP_ITEMS: Array<{ key: SubStripKey; label: string }> = [
+  { key: 'ninshu', label: '忍书' },
+  { key: 'intel', label: '情报' },
+  { key: 'evolve', label: '进化' },
+  { key: 'dunjia', label: '遁甲' },
+  { key: 'soul', label: '炼魂' },
+  { key: 'temper', label: '淬炼' },
+  { key: 'train', label: '培养' },
+  { key: 'reincarnate', label: '转生' },
+];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   state,
@@ -36,24 +87,174 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onToast,
   onResetSave,
 }) => {
-  const [modal, setModal] = useState<'bag' | 'codex' | null>(null);
+  const [scrollOffset, setScrollOffset] = useState<0 | 1>(0);
+  const [modal, setModal] = useState<HomeModal>(null);
+  const [brokenCardImgs, setBrokenCardImgs] = useState<Record<string, boolean>>({});
+  const [ringAngle, setRingAngle] = useState<number>(0);
+  const [isDraggingRing, setIsDraggingRing] = useState(false);
 
-  const captainUid = state.lineup.find(Boolean);
-  const captain = state.ninjas.find((n) => n.uid === captainUid) ?? state.ninjas[0];
-  const captainTpl = captain ? NINJA_MAP[captain.templateId] : null;
-  const captainStats = captain ? computeNinjaStats(captain, state) : null;
-  const teamPower = computeTeamCombatPower(state);
+  const ringAngleRef = useRef<number>(0);
+  const animFrameRef = useRef<number | null>(null);
+  const dragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startAngle: number;
+    lastDeltaX: number;
+    moved: boolean;
+  }>({
+    active: false,
+    startX: 0,
+    startAngle: 0,
+    lastDeltaX: 0,
+    moved: false,
+  });
+
+  const animateRingTo = (targetDeg: number) => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+    }
+    const startDeg = ringAngleRef.current;
+    const diff = targetDeg - startDeg;
+    if (Math.abs(diff) < 0.25) {
+      ringAngleRef.current = targetDeg;
+      setRingAngle(targetDeg);
+      return;
+    }
+    const duration = 340;
+    const startTime = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = startDeg + diff * eased;
+      ringAngleRef.current = val;
+      setRingAngle(val);
+      if (t < 1) {
+        animFrameRef.current = requestAnimationFrame(tick);
+      } else {
+        animFrameRef.current = null;
+      }
+    };
+    animFrameRef.current = requestAnimationFrame(tick);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isDraggingRing) return;
+    const onMove = (ev: PointerEvent) => {
+      if (!dragRef.current.active) return;
+      const dx = ev.clientX - dragRef.current.startX;
+      dragRef.current.lastDeltaX = dx;
+      if (Math.abs(dx) > 6) {
+        dragRef.current.moved = true;
+      }
+      const next = dragRef.current.startAngle + dx * 0.55;
+      ringAngleRef.current = next;
+      setRingAngle(next);
+    };
+    const onEnd = () => {
+      if (!dragRef.current.active) return;
+      dragRef.current.active = false;
+      setIsDraggingRing(false);
+      const dx = dragRef.current.lastDeltaX;
+      const current = ringAngleRef.current;
+      const flickBias = Math.abs(dx) >= 28 ? (dx > 0 ? 32 : -32) : 0;
+      const snapped = Math.round((current + flickBias) / 90) * 90;
+      animateRingTo(snapped);
+      window.setTimeout(() => {
+        dragRef.current.moved = false;
+      }, 60);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('pointercancel', onEnd);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onEnd);
+      window.removeEventListener('pointercancel', onEnd);
+    };
+  }, [isDraggingRing]);
+
+  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current);
+      animFrameRef.current = null;
+    }
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startAngle: ringAngleRef.current,
+      lastDeltaX: 0,
+      moved: false,
+    };
+    setIsDraggingRing(true);
+  };
+
+  const rotateStationToFront = (baseAngle: number) => {
+    const current = ringAngleRef.current;
+    const rawOffset = (((-baseAngle - current) % 360) + 540) % 360 - 180;
+    animateRingTo(current + rawOffset);
+  };
+
+  const handleStationClick = (station: RingStation, depth: number) => {
+    if (depth < 0.85) {
+      rotateStationToFront(station.baseAngle);
+      return;
+    }
+    if (station.id === 'mansion') setModal('mansion');
+    else if (station.id === 'stele') setModal('stele');
+    else if (station.id === 'relic') onNavigate('treasure', { treasureSubTab: 'snatch' });
+    else if (station.id === 'dojo') onNavigate('treasure', { treasureSubTab: 'arena' });
+  };
+
   const today = getTodayKey();
   const checkedInToday = state.lastCheckInDay === today;
+
+  const ninjaByUid = useMemo(() => {
+    const map: Record<string, NinjaInstance> = {};
+    for (const n of state.ninjas) map[n.uid] = n;
+    return map;
+  }, [state.ninjas]);
+
+  const { teamAtk, teamDef, teamPower } = useMemo(() => {
+    let atk = 0;
+    let def = 0;
+    for (const uid of state.lineup) {
+      if (!uid || !ninjaByUid[uid]) continue;
+      const st = computeNinjaStats(ninjaByUid[uid], state);
+      atk += st.atk;
+      def += st.def;
+    }
+    return {
+      teamAtk: atk,
+      teamDef: def,
+      teamPower: computeTeamCombatPower(state),
+    };
+  }, [state, ninjaByUid]);
+
+  const captainUid = state.lineup.find(Boolean);
+  const captain = captainUid ? ninjaByUid[captainUid] : state.ninjas[0];
+  const captainTpl = captain ? NINJA_MAP[captain.templateId] : NINJAS[0];
 
   const totalFragmentsReady = Object.entries(state.ninjaFragments).filter(([tid, cnt]) => {
     const tpl = NINJA_MAP[tid];
     return tpl && cnt >= tpl.fragmentsNeeded;
   }).length;
 
+  const totalStageStars = Object.values(state.stageStars).reduce((a, b) => a + b, 0);
+  const rank = getCurrentWarRank(state.merit);
+  const village = state.village ? WAR_VILLAGES[state.village] : null;
+  const shieldActive = state.peaceShieldUntil > Date.now();
+
   const handleCheckIn = () => {
     if (checkedInToday) {
-      onToast('今日已签到，明天再来领取忍界补给！');
+      onToast('今日已领取每日奖励，明天再来领取忍界补给！');
       return;
     }
     setState((prev) => ({
@@ -65,18 +266,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       pills: prev.pills + 6,
       reincarnationDan: prev.reincarnationDan + 2,
     }));
-    onToast('签到成功！元宝+220、银币+5000、兵粮丸+6、转生丹+2');
+    onToast('每日奖励领取成功！元宝+220、银币+5000、兵粮丸+6、转生丹+2');
   };
 
   const handleAdWelfare = () => {
-    showRewardedAd('忍界补给空投', '元宝 ×180 + 兵粮丸 ×8 + 精力 ×10', () => {
+    showRewardedAd('幸运转盘空投', '元宝 ×180 + 兵粮丸 ×8 + 精力 ×10', () => {
       setState((prev) => ({
         ...prev,
         yuanbao: prev.yuanbao + 180,
         pills: prev.pills + 8,
         energy: Math.min(prev.maxEnergy + 15, prev.energy + 10),
       }));
-      onToast('空投领奖成功！元宝+180、兵粮丸+8、精力+10');
+      onToast('幸运转盘领奖成功！元宝+180、兵粮丸+8、精力+10');
     });
   };
 
@@ -94,6 +295,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     onToast('已领取【极速体验包】！可直接去十连抽与冲击50级转生');
   };
 
+  const handleSubStripClick = (key: SubStripKey) => {
+    switch (key) {
+      case 'ninshu':
+        setModal('codex');
+        break;
+      case 'intel':
+        setModal('feed');
+        break;
+      case 'soul':
+        onNavigate('bag');
+        break;
+      case 'evolve':
+      case 'dunjia':
+      case 'temper':
+      case 'train':
+      case 'reincarnate':
+        onNavigate('lineup');
+        break;
+    }
+  };
+
   const handleSynthesize = (templateId: string) => {
     const res = synthesizeNinjaFromFragments(state, templateId);
     if (res.error) {
@@ -101,281 +323,660 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       return;
     }
     setState(res.nextState);
-    onToast(`成功合成【${NINJA_MAP[templateId].name}】！`);
+    onToast(`成功合成【${NINJA_MAP[templateId]?.name ?? templateId}】！`);
   };
 
+  const visibleSlots = [0, 1, 2, 3, 4].map((offset) => {
+    const realIdx = offset + scrollOffset;
+    const uid = state.lineup[realIdx] ?? null;
+    const ninja = uid ? ninjaByUid[uid] : undefined;
+    const tpl = ninja ? NINJA_MAP[ninja.templateId] : undefined;
+    return { realIdx, ninja, tpl };
+  });
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      {/* Live War Ticker */}
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      {/* 1. Combat Stat Ribbon */}
       <div
-        onClick={() => onNavigate('war')}
         style={{
-          background: 'linear-gradient(90deg, rgba(153,27,27,0.42), rgba(30,20,38,0.88))',
-          border: '1px solid rgba(248, 113, 113, 0.45)',
-          borderRadius: 10,
-          padding: '6px 10px',
-          fontSize: 11,
-          color: '#fecaca',
+          height: 22,
+          flexShrink: 0,
+          background: 'linear-gradient(180deg, #52331b 0%, #311c0d 100%)',
+          borderBottom: '1.5px solid #966c33',
+          padding: '0 8px',
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-around',
           gap: 6,
-          cursor: 'pointer',
+          boxShadow: 'inset 0 1px 0 rgba(254, 240, 138, 0.2)',
         }}
       >
-        <ShieldAlert size={14} color="#fbbf24" style={{ flexShrink: 0 }} />
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 700 }}>
-          {state.warFeed[0]?.text ?? '五大忍村国战激战正酣，点击前往赚取功勋！'}
-        </span>
+        <div style={statRibbonItemStyle}>
+          <ClassicSwordStatIcon size={15} />
+          <span className="outline-white" style={statRibbonTextStyle}>
+            {Math.round(teamAtk * 0.96).toLocaleString()}-{Math.round(teamAtk * 1.04).toLocaleString()}
+          </span>
+        </div>
+        <div style={statRibbonItemStyle}>
+          <ClassicShieldStatIcon size={15} />
+          <span className="outline-white" style={statRibbonTextStyle}>
+            {Math.round(teamDef * 0.96).toLocaleString()}-{Math.round(teamDef * 1.04).toLocaleString()}
+          </span>
+        </div>
+        <div style={statRibbonItemStyle}>
+          <ClassicMedalStatIcon size={15} />
+          <span className="outline-gold" style={statRibbonTextStyle}>
+            战力 {teamPower.toLocaleString()}
+          </span>
+        </div>
       </div>
 
-      {/* Captain Showcase with Illustrated Dusk Village Backdrop */}
-      {captain && captainTpl && captainStats && (
+      {/* 2. Horizontal 5-Slot Ninja Lineup Scroll */}
+      <div
+        style={{
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'stretch',
+          background: 'linear-gradient(180deg, #4b6e24 0%, #2b4513 100%)',
+          borderBottom: '2.5px solid #2b180a',
+          padding: '3px 0',
+          boxShadow: '0 3px 10px rgba(0,0,0,0.45)',
+          zIndex: 12,
+        }}
+      >
+        <div className="scroll-roller-left" />
+
         <div
-          className="panel-card-gold"
           style={{
-            position: 'relative',
-            overflow: 'hidden',
+            flex: 1,
+            minWidth: 0,
+            background: 'linear-gradient(180deg, #f3e4bf 0%, #dfc38d 100%)',
+            borderTop: '1.5px solid #6b4220',
+            borderBottom: '1.5px solid #6b4220',
+            padding: '3px 2px',
             display: 'flex',
-            gap: 12,
             alignItems: 'center',
-            padding: 12,
-            backgroundImage:
-              'linear-gradient(95deg, rgba(16,12,24,0.88) 0%, rgba(16,12,24,0.55) 55%, rgba(16,12,24,0.82) 100%), url(/assets/bg/home_village_bg.svg)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
+            gap: 2,
           }}
         >
-          {/* Glowing Chakra Halo behind portrait */}
-          <div
-            aria-hidden
+          <button
+            onClick={() => setScrollOffset(0)}
+            aria-label="查看前五位上阵忍者"
+            className="home-pressable"
             style={{
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              ...scrollChevronBtnStyle,
+              opacity: scrollOffset === 0 ? 0.45 : 1,
             }}
+          >
+            ‹
+          </button>
+
+          <div
+            style={{
+              flex: 1,
+              minWidth: 0,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(5, 1fr)',
+              gap: 3,
+            }}
+          >
+            {visibleSlots.map(({ realIdx, ninja, tpl }) => {
+              const borderColor =
+                tpl?.rarity === 5 ? '#f59e0b' : tpl?.rarity === 4 ? '#a855f7' : '#38bdf8';
+              const showFallback = !tpl || brokenCardImgs[tpl.id];
+              return (
+                <button
+                  key={realIdx}
+                  onClick={() => onNavigate('lineup', { lineupSlot: realIdx })}
+                  className="home-pressable"
+                  style={{
+                    position: 'relative',
+                    height: 68,
+                    padding: 0,
+                    borderRadius: 5,
+                    overflow: 'hidden',
+                    background: tpl ? '#181124' : 'linear-gradient(180deg, #d7b881, #b89154)',
+                    border: tpl ? `2px solid ${borderColor}` : '1.5px dashed #785027',
+                    boxShadow: tpl
+                      ? 'inset 0 0 0 1px rgba(254,240,138,0.65), 0 2px 5px rgba(0,0,0,0.45)'
+                      : 'inset 0 2px 5px rgba(67,38,16,0.35)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {tpl && ninja ? (
+                    <>
+                      {!showFallback ? (
+                        <img
+                          src={tpl.portrait}
+                          alt={tpl.name}
+                          onError={() =>
+                            setBrokenCardImgs((prev) => ({ ...prev, [tpl.id]: true }))
+                          }
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            display: 'block',
+                          }}
+                        />
+                      ) : (
+                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <NinjaPortrait template={tpl} size="xs" />
+                        </div>
+                      )}
+
+                      {/* Top-Right Reincarnation / Star Badge */}
+                      <span
+                        className="outline-fire"
+                        style={{
+                          position: 'absolute',
+                          top: 0,
+                          right: 2,
+                          fontSize: ninja.reincarnation > 0 ? 14 : 11,
+                          fontWeight: 900,
+                          lineHeight: 1.05,
+                        }}
+                      >
+                        {ninja.reincarnation > 0 ? `+${ninja.reincarnation}` : `★${tpl.rarity}`}
+                      </span>
+
+                      {/* Bottom-Left Level Label */}
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          background: 'linear-gradient(180deg, transparent, rgba(12,6,4,0.85))',
+                          padding: '6px 3px 1px',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <span
+                          className="outline-lv"
+                          style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1 }}
+                        >
+                          Lv:{ninja.level}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+                      <span className="outline-white" style={{ fontSize: 16, fontWeight: 900, lineHeight: 1 }}>
+                        +
+                      </span>
+                      <span style={{ fontSize: 9.5, fontWeight: 800, color: '#451a03' }}>上阵</span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            onClick={() => setScrollOffset(1)}
+            aria-label="查看更多上阵位"
+            className="home-pressable"
+            style={{
+              ...scrollChevronBtnStyle,
+              opacity: scrollOffset === 1 ? 0.45 : 1,
+            }}
+          >
+            ›
+          </button>
+        </div>
+
+        <div className="scroll-roller-right" />
+      </div>
+
+      {/* 3. Full-Bleed Sunny Village Stage (360° Orbital Turntable) */}
+      <div
+        onPointerDown={handleStagePointerDown}
+        onClickCapture={(e) => {
+          if (dragRef.current.moved) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }}
+        style={{
+          position: 'relative',
+          flex: 1,
+          minHeight: 0,
+          overflow: 'hidden',
+          touchAction: 'pan-y',
+          cursor: isDraggingRing ? 'grabbing' : 'grab',
+          background: 'linear-gradient(180deg, #0c9be8 0%, #34b3f7 34%, #87d6fb 56%, #7d5d3f 100%)',
+        }}
+      >
+        {/* Shifted Sunny Village Artwork (tucks bottom arc of stone disc cleanly behind 8-icon strip) */}
+        <img
+          src="./assets/bg/home_village_day.jpg"
+          alt=""
+          aria-hidden
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: -64,
+            transform: 'translateX(-50%)',
+            width: '108%',
+            height: 'auto',
+            pointerEvents: 'none',
+            userSelect: 'none',
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 14%, black 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 14%, black 100%)',
+          }}
+        />
+        {/* Top Row Floating Activity Icons */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 4,
+            left: 5,
+            right: 5,
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            zIndex: 6,
+            pointerEvents: 'none',
+          }}
+        >
+          {/* Left: Rank Scroll "榜" */}
+          <button
+            onClick={() => onNavigate('treasure', { treasureSubTab: 'arena' })}
+            className="home-pressable"
+            style={{ ...floatBtnStyle, pointerEvents: 'auto' }}
+          >
+            <FloatRankIcon size={40} />
+          </button>
+
+          {/* Right-Center 5 Icons */}
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 5, pointerEvents: 'auto' }}>
+            <button onClick={() => onNavigate('lineup')} className="home-pressable" style={floatBtnStyle}>
+              <FloatExpIcon size={36} />
+            </button>
+
+            <button onClick={handleCheckIn} className="home-pressable" style={floatBtnStyle}>
+              <FloatDailyIcon size={36} />
+              <span className="outline-white" style={floatLabelStyle}>
+                {checkedInToday ? '已领奖' : '每日奖励'}
+              </span>
+              {!checkedInToday && <span style={redDotStyle} />}
+            </button>
+
+            <button
+              onClick={() => onNavigate('shop', { shopSubTab: 'items' })}
+              className="home-pressable"
+              style={floatBtnStyle}
+            >
+              <FloatTradeIcon size={35} />
+              <span className="outline-white" style={floatLabelStyle}>
+                交易
+              </span>
+            </button>
+
+            <button onClick={() => setModal('inherit')} className="home-pressable" style={floatBtnStyle}>
+              <FloatInheritIcon size={35} />
+              <span className="outline-white" style={floatLabelStyle}>
+                继承
+              </span>
+            </button>
+
+            <button onClick={() => setModal('activity')} className="home-pressable" style={floatBtnStyle}>
+              <FloatEventIcon size={38} />
+              <span className="outline-white" style={floatLabelStyle}>
+                活动
+              </span>
+              <span style={redDotStyle} />
+            </button>
+          </div>
+        </div>
+
+        {/* Left Edge Vertical Column */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 52,
+            left: 6,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+            zIndex: 6,
+          }}
+        >
+          <button onClick={() => setModal('activity')} className="home-pressable" style={floatBtnStyle}>
+            <FloatChestIcon size={38} />
+            <span style={redDotStyle} />
+          </button>
+
+          <button onClick={() => setModal('codex')} className="home-pressable" style={floatBtnStyle}>
+            <FloatSuperNinjaIcon size={38} />
+            <span style={redDotStyle} />
+          </button>
+
+          <button onClick={handleAdWelfare} className="home-pressable" style={floatBtnStyle}>
+            <FloatWheelIcon size={38} />
+            <span style={redDotStyle} />
+          </button>
+        </div>
+
+        {/* Right Edge Vertical Column */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 58,
+            right: 6,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 8,
+            zIndex: 6,
+          }}
+        >
+          <button onClick={() => setModal('sevenDay')} className="home-pressable" style={floatBtnStyle}>
+            <FloatSevenDayIcon size={38} />
+            <span className="outline-white" style={floatLabelStyle}>
+              七日目标
+            </span>
+          </button>
+
+          {/* Framed Captain Portrait + "领取" */}
+          <button
+            onClick={() => onNavigate('bag')}
+            className="home-pressable"
+            style={{ ...floatBtnStyle, marginTop: 2 }}
           >
             <div
               style={{
-                position: 'absolute',
-                width: 142,
-                height: 142,
-                borderRadius: '50%',
-                background: 'radial-gradient(circle, rgba(245,158,11,0.34) 0%, transparent 70%)',
-                pointerEvents: 'none',
-              }}
-            />
-            <NinjaPortrait
-              template={captainTpl}
-              level={captain.level}
-              reincarnation={captain.reincarnation}
-              size="lg"
-            />
-          </div>
-
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, zIndex: 2 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 900,
-                  padding: '2px 6px',
-                  borderRadius: 99,
-                  background: 'rgba(220, 38, 38, 0.85)',
-                  border: '1px solid rgba(254, 240, 138, 0.6)',
-                  color: '#fef08a',
-                }}
-              >
-                主阵统帅
-              </span>
-              <span style={{ fontSize: 10, color: '#fde68a', fontWeight: 700 }}>{captainTpl.title}</span>
-            </div>
-
-            <div style={{ fontSize: 17, fontWeight: 900, color: '#fff', textShadow: '0 2px 6px #000' }}>
-              {captainTpl.name}
-            </div>
-            <div style={{ fontSize: 11, color: '#e2e8f0' }}>
-              奥义：{SKILLS[captainTpl.skillId]?.name}（{Math.round(captainStats.triggerRate * 100)}%）
-            </div>
-
-            {/* Golden Scroll Power Plaque */}
-            <div
-              style={{
-                background: 'linear-gradient(135deg, rgba(245,158,11,0.22), rgba(15,10,22,0.85))',
-                borderRadius: 9,
-                padding: '6px 9px',
-                border: '1px solid rgba(254, 240, 138, 0.48)',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
+                width: 42,
+                height: 40,
+                borderRadius: 6,
+                overflow: 'hidden',
+                border: '2px solid #f59e0b',
+                background: '#1e1b4b',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.65)',
               }}
             >
-              <span style={{ fontSize: 10, color: '#fde68a', fontWeight: 700 }}>全阵战力</span>
-              <span style={{ fontSize: 19, fontWeight: 900, color: '#fbbf24', textShadow: '0 1px 4px #000' }}>
-                {teamPower.toLocaleString()}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button className="btn-primary" style={{ flex: 1, fontSize: 12 }} onClick={() => onNavigate('campaign')}>
-                <Swords size={13} /> 出征历练
-              </button>
-              <button className="btn-gold" style={{ flex: 1, fontSize: 12 }} onClick={() => onNavigate('shop')}>
-                <Sparkles size={13} /> 招募忍者
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Ornate Circular Medallion Quick Actions */}
-      <div className="panel-card" style={{ padding: '10px 8px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-          <button onClick={handleCheckIn} style={medallionBtnStyle}>
-            <div
-              style={{
-                ...medallionCircleStyle,
-                background: checkedInToday
-                  ? 'linear-gradient(145deg, #334155, #1e293b)'
-                  : 'linear-gradient(145deg, #059669, #065f46)',
-              }}
-            >
-              <CalendarCheck size={19} color="#fff" />
-            </div>
-            <span>{checkedInToday ? '已签到' : '每日签到'}</span>
-          </button>
-
-          <button onClick={() => setModal('bag')} style={{ ...medallionBtnStyle, position: 'relative' }}>
-            <div style={{ ...medallionCircleStyle, background: 'linear-gradient(145deg, #d97706, #92400e)' }}>
-              <Package size={19} color="#fef3c7" />
-            </div>
-            <span>背包碎片</span>
-            {totalFragmentsReady > 0 && <span style={dotBadgeStyle}>{totalFragmentsReady}</span>}
-          </button>
-
-          <button onClick={() => setModal('codex')} style={medallionBtnStyle}>
-            <div style={{ ...medallionCircleStyle, background: 'linear-gradient(145deg, #0284c7, #1e3a8a)' }}>
-              <BookOpen size={19} color="#e0f2fe" />
-            </div>
-            <span>忍者图鉴</span>
-          </button>
-
-          <button onClick={handleAdWelfare} style={medallionBtnStyle}>
-            <div style={{ ...medallionCircleStyle, background: 'linear-gradient(145deg, #db2777, #831843)' }}>
-              <Tv size={19} color="#fce7f3" />
-            </div>
-            <span>激励空投</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Illustrated Inventory & Progression Overview */}
-      <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: 13, fontWeight: 900, color: '#fef3c7' }}>行囊密宝</span>
-          <span style={{ fontSize: 11, color: '#fbbf24', fontWeight: 700 }}>
-            图鉴收录 {state.codexUnlocked.length}/{NINJAS.length}
-          </span>
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, fontSize: 11 }}>
-          <div style={statBoxStyle}>
-            <PillIcon size={24} />
-            <span style={{ color: '#94a3b8', fontSize: 10 }}>兵粮丸</span>
-            <strong style={{ color: '#4ade80', fontSize: 13 }}>{state.pills}</strong>
-          </div>
-          <div style={statBoxStyle}>
-            <DanIcon size={24} />
-            <span style={{ color: '#94a3b8', fontSize: 10 }}>转生丹</span>
-            <strong style={{ color: '#fb923c', fontSize: 13 }}>{state.reincarnationDan}</strong>
-          </div>
-          <div style={statBoxStyle}>
-            <PeaceShieldIcon size={24} />
-            <span style={{ color: '#94a3b8', fontSize: 10 }}>免战牌</span>
-            <strong style={{ color: '#38bdf8', fontSize: 13 }}>{state.peaceShieldCount}</strong>
-          </div>
-          <div style={statBoxStyle}>
-            <RecruitTokenIcon size={24} />
-            <span style={{ color: '#94a3b8', fontSize: 10 }}>招募令</span>
-            <strong style={{ color: '#fde047', fontSize: 13 }}>{state.recruitTokens}</strong>
-          </div>
-        </div>
-      </div>
-
-      {/* Fast Test & Reset */}
-      <div className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ fontSize: 12, fontWeight: 800, color: '#fde68a' }}>怀旧试玩便捷通道</div>
-        <div style={{ fontSize: 11, color: '#cbd5e1', lineHeight: 1.5 }}>
-          一键补充资源可快速体验十连招募、激活多组羁绊与冲击 50 级转生；如需替换自定义立绘，放进{' '}
-          <code>public/assets/cards/</code> 即可自动加载。
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn-gold" style={{ flex: 1.4, fontSize: 12 }} onClick={handleFastExperiencePack}>
-            <Rocket size={13} /> 领取极速体验包
-          </button>
-          <button className="btn-ghost" style={{ flex: 0.8, fontSize: 12 }} onClick={onResetSave}>
-            <RotateCcw size={13} /> 重置存档
-          </button>
-        </div>
-      </div>
-
-      {/* Bag / Fragment Synthesis Modal */}
-      {modal === 'bag' && (
-        <div className="modal-backdrop" onClick={() => setModal(null)}>
-          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍者碎片合成</strong>
-              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {Object.entries(state.ninjaFragments).filter(([, c]) => c > 0).length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 24, color: '#94a3b8', fontSize: 12 }}>
-                  暂无忍者碎片，可通过【万里挑一】重复抽卡、历练BOSS或国战功勋商店获取！
-                </div>
+              {!brokenCardImgs[`claim_${captainTpl.id}`] ? (
+                <img
+                  src={captainTpl.portrait}
+                  alt={captainTpl.name}
+                  onError={() =>
+                    setBrokenCardImgs((prev) => ({ ...prev, [`claim_${captainTpl.id}`]: true }))
+                  }
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
               ) : (
-                Object.entries(state.ninjaFragments)
-                  .filter(([, c]) => c > 0)
-                  .map(([tid, count]) => {
-                    const tpl = NINJA_MAP[tid];
-                    if (!tpl) return null;
-                    const ready = count >= tpl.fragmentsNeeded;
-                    return (
-                      <div
-                        key={tid}
-                        className="panel-card"
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <NinjaPortrait template={tpl} size="xs" />
-                          <div>
-                            <div style={{ fontSize: 13, fontWeight: 700 }}>{tpl.name}</div>
-                            <div style={{ fontSize: 11, color: ready ? '#4ade80' : '#94a3b8' }}>
-                              碎片进度：{count} / {tpl.fragmentsNeeded}
-                            </div>
-                          </div>
-                        </div>
-                        <button
-                          className={ready ? 'btn-gold' : 'btn-ghost'}
-                          disabled={!ready}
-                          onClick={() => handleSynthesize(tid)}
-                        >
-                          {ready ? '立即合成' : '碎片不足'}
-                        </button>
-                      </div>
-                    );
-                  })
+                <NinjaPortrait template={captainTpl} size="xs" />
               )}
             </div>
-          </div>
+            <div
+              style={{
+                marginTop: -6,
+                background: 'linear-gradient(180deg, #dc2626, #7f1d1d)',
+                border: '1px solid #fbbf24',
+                borderRadius: 4,
+                padding: '0px 7px',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.6)',
+              }}
+            >
+              <span className="outline-white" style={{ fontSize: 10, fontWeight: 900 }}>
+                领取
+              </span>
+            </div>
+            {totalFragmentsReady > 0 && <span style={redDotStyle} />}
+          </button>
         </div>
-      )}
 
-      {/* Codex Modal */}
+        {/* Perspective Circular Orbital Track ("大圆环") */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 118,
+            transform: 'translateX(-50%)',
+            zIndex: 2,
+            pointerEvents: 'none',
+          }}
+        >
+          <PlazaRingTrackSvg angleDeg={ringAngle} />
+        </div>
+
+        {/* Left / Right Subtle Turntable Rotation Nudge Buttons */}
+        <button
+          onClick={() => animateRingTo(Math.round(ringAngleRef.current / 90) * 90 + 90)}
+          aria-label="向右旋转转盘"
+          className="home-pressable"
+          style={{ ...ringNudgeBtnStyle, left: 6 }}
+        >
+          ‹
+        </button>
+        <button
+          onClick={() => animateRingTo(Math.round(ringAngleRef.current / 90) * 90 - 90)}
+          aria-label="向左旋转转盘"
+          className="home-pressable"
+          style={{ ...ringNudgeBtnStyle, right: 6 }}
+        >
+          ›
+        </button>
+
+        {/* 360° Orbiting Ring Stations: 宅 (0°) / 界碑 (90°) / 秘宝 (180°) / 武馆 (270°) */}
+        {RING_STATIONS.map((station) => {
+          const deg = station.baseAngle + ringAngle;
+          const rad = (deg * Math.PI) / 180;
+          const depth = Math.cos(rad);
+          const x = Math.sin(rad) * 140;
+          const bottom = 154 - depth * 16;
+          const scale = 0.76 + depth * 0.24;
+          const opacity =
+            depth >= -0.25 ? Math.min(1, 0.88 + depth * 0.14) : Math.max(0.12, 0.88 + depth * 0.9);
+          const zIndex = Math.round(2 + (depth + 1) * 1.5);
+
+          return (
+            <button
+              key={station.id}
+              onClick={() => handleStationClick(station, depth)}
+              aria-label={station.label}
+              className="home-pressable"
+              style={{
+                position: 'absolute',
+                left: `calc(50% + ${x.toFixed(1)}px)`,
+                bottom: Number(bottom.toFixed(1)),
+                transform: `translateX(-50%) scale(${scale.toFixed(3)})`,
+                transformOrigin: 'bottom center',
+                opacity: Number(opacity.toFixed(3)),
+                zIndex,
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                pointerEvents: depth > -0.2 ? 'auto' : 'none',
+              }}
+            >
+              {station.id === 'mansion' && <HomeMansionSvg width={station.width} />}
+              {station.id === 'stele' && <HomeBoundarySteleSvg width={station.width} />}
+              {station.id === 'relic' && <HomeRelicAltarSvg width={station.width} />}
+              {station.id === 'dojo' && <HomeDojoSvg width={station.width} />}
+            </button>
+          );
+        })}
+
+        {/* Plaza Upper Arc Portals: 夺宝 | 组织 | 国战 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 92,
+            transform: 'translateX(-50%)',
+            width: 'min(80%, 312px)',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            zIndex: 6,
+            pointerEvents: 'none',
+          }}
+        >
+          <button
+            onClick={() => onNavigate('treasure', { treasureSubTab: 'snatch' })}
+            className="home-pressable"
+            style={{ ...portalBtnStyle, pointerEvents: 'auto' }}
+          >
+            <PortalTreasureIcon size={48} />
+            <span className="outline-gold" style={portalLabelStyle}>
+              夺宝
+            </span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('war')}
+            className="home-pressable"
+            style={{ ...portalBtnStyle, pointerEvents: 'auto', transform: 'translateY(-14px)' }}
+          >
+            <PortalOrgIcon size={60} />
+            <span className="outline-gold" style={{ ...portalLabelStyle, fontSize: 13.5, marginTop: -6 }}>
+              组织
+            </span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('war')}
+            className="home-pressable"
+            style={{ ...portalBtnStyle, pointerEvents: 'auto' }}
+          >
+            <PortalWarIcon size={48} />
+            <span className="outline-gold" style={portalLabelStyle}>
+              国战
+            </span>
+          </button>
+        </div>
+
+        {/* Center Stone Disc Emblem: Big Shinobi Village Crest */}
+        <button
+          onClick={() => onNavigate('war')}
+          aria-label={village ? `${village.name}徽记` : '选择忍村'}
+          className="home-pressable"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 41,
+            transform: 'translateX(-50%)',
+            background: 'transparent',
+            border: 'none',
+            padding: 0,
+            zIndex: 5,
+          }}
+        >
+          <PlazaVillageSealSvg
+            kanji={village?.kanji ?? '火'}
+            color={village?.color ?? '#ef4444'}
+            size={90}
+          />
+        </button>
+
+        {/* Plaza Lower Flanking Portals: 闯关 | 竞技 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 45,
+            transform: 'translateX(-50%)',
+            width: 'min(90%, 356px)',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            zIndex: 6,
+            pointerEvents: 'none',
+          }}
+        >
+          <button
+            onClick={() => onNavigate('campaign')}
+            className="home-pressable"
+            style={{ ...portalBtnStyle, pointerEvents: 'auto' }}
+          >
+            <PortalStageIcon size={50} />
+            <span className="outline-gold" style={portalLabelStyle}>
+              闯关
+            </span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('treasure', { treasureSubTab: 'arena' })}
+            className="home-pressable"
+            style={{ ...portalBtnStyle, pointerEvents: 'auto' }}
+          >
+            <PortalArenaIcon size={50} />
+            <span className="outline-gold" style={portalLabelStyle}>
+              竞技
+            </span>
+          </button>
+        </div>
+
+        {/* 4. Horizontal 8-Icon Sub-Feature Strip */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 44,
+            background: 'linear-gradient(180deg, rgba(44, 24, 12, 0.88) 0%, rgba(20, 10, 5, 0.94) 100%)',
+            borderTop: '1.5px solid #c09349',
+            display: 'flex',
+            alignItems: 'center',
+            padding: '0 2px',
+            zIndex: 8,
+          }}
+        >
+          <span className="outline-gold" style={{ fontSize: 14, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
+            ‹
+          </span>
+          <div
+            style={{
+              flex: 1,
+              minWidth: 0,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(8, 1fr)',
+              alignItems: 'center',
+            }}
+          >
+            {SUB_STRIP_ITEMS.map((item) => (
+              <button
+                key={item.key}
+                onClick={() => handleSubStripClick(item.key)}
+                className="home-pressable"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  padding: '1px 0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 0,
+                }}
+              >
+                <SubStripIcon kind={item.key} size={24} />
+                <span className="outline-white" style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1.05 }}>
+                  {item.label}
+                </span>
+              </button>
+            ))}
+          </div>
+          <span className="outline-gold" style={{ fontSize: 14, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
+            ›
+          </span>
+        </div>
+      </div>
+
+      {/* ==================== Modals ==================== */}
+
+      {/* Codex Modal ("超忍" / "忍书") */}
       {modal === 'codex' && (
         <div className="modal-backdrop" onClick={() => setModal(null)}>
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <div style={modalHeaderStyle}>
               <strong style={{ fontSize: 15, color: '#fef3c7' }}>
-                忍界图鉴（{state.codexUnlocked.length}/{NINJAS.length}）
+                超忍图鉴（{state.codexUnlocked.length}/{NINJAS.length}）
               </strong>
               <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
             </div>
@@ -405,34 +1006,441 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
       )}
+
+      {/* War Feed & Raid Logs Modal ("情报") */}
+      {modal === 'feed' && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍界情报 · 战报总览</strong>
+              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#fbbf24' }}>五大忍村前线战报</div>
+              {state.warFeed.map((entry) => (
+                <div key={entry.id} className="panel-card" style={{ fontSize: 11.5, color: '#e2e8f0' }}>
+                  {entry.text}
+                </div>
+              ))}
+              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                <button
+                  className="btn-primary"
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('war');
+                  }}
+                >
+                  前往国战前线
+                </button>
+                <button
+                  className="btn-gold"
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('treasure', { treasureSubTab: 'snatch' });
+                  }}
+                >
+                  前往夺宝护宝
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Activity & Welfare Hub Modal ("活动" / "宝箱") */}
+      {modal === 'activity' && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍界福利活动中心</strong>
+              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <div className="panel-card" style={modalRowStyle}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: '#4ade80' }}>每日签到补给</div>
+                  <div style={{ fontSize: 11, color: '#cbd5e1' }}>元宝+220 · 银币+5000 · 兵粮丸+6 · 转生丹+2</div>
+                </div>
+                <button
+                  className={checkedInToday ? 'btn-ghost' : 'btn-gold'}
+                  style={{ fontSize: 11 }}
+                  onClick={handleCheckIn}
+                >
+                  <CalendarCheck size={12} /> {checkedInToday ? '已领取' : '领取'}
+                </button>
+              </div>
+
+              <div className="panel-card" style={modalRowStyle}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: '#f472b6' }}>幸运转盘空投</div>
+                  <div style={{ fontSize: 11, color: '#cbd5e1' }}>元宝+180 · 兵粮丸+8 · 精力+10</div>
+                </div>
+                <button className="btn-primary" style={{ fontSize: 11 }} onClick={handleAdWelfare}>
+                  <Tv size={12} /> 抽奖
+                </button>
+              </div>
+
+              <div className="panel-card-gold" style={modalRowStyle}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: '#fde047' }}>怀旧极速体验包</div>
+                  <div style={{ fontSize: 11, color: '#cbd5e1' }}>元宝+5000 · 银币+8万 · 兵粮丸+120 · 转生丹+25 · 招募令+3</div>
+                </div>
+                <button className="btn-gold" style={{ fontSize: 11 }} onClick={handleFastExperiencePack}>
+                  <Rocket size={12} /> 一键领取
+                </button>
+              </div>
+
+              {Object.entries(state.ninjaFragments).some(([tid, cnt]) => {
+                const tpl = NINJA_MAP[tid];
+                return tpl && cnt >= tpl.fragmentsNeeded;
+              }) && (
+                <div className="panel-card">
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#fbbf24', marginBottom: 6 }}>
+                    可合成忍者碎片
+                  </div>
+                  {Object.entries(state.ninjaFragments)
+                    .filter(([tid, cnt]) => {
+                      const tpl = NINJA_MAP[tid];
+                      return tpl && cnt >= tpl.fragmentsNeeded;
+                    })
+                    .map(([tid, cnt]) => (
+                      <div key={tid} style={{ ...modalRowStyle, marginTop: 4 }}>
+                        <span style={{ fontSize: 12 }}>{NINJA_MAP[tid].name} ({cnt}/{NINJA_MAP[tid].fragmentsNeeded})</span>
+                        <button className="btn-gold" style={{ fontSize: 11 }} onClick={() => handleSynthesize(tid)}>
+                          合成
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Seven-Day Goals Modal ("七日目标") */}
+      {modal === 'sevenDay' && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <strong style={{ fontSize: 15, color: '#fef3c7' }}>七日成长目标</strong>
+              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="panel-card" style={modalRowStyle}>
+                <div>
+                  <div style={{ fontSize: 12.5, fontWeight: 800 }}>累计签到天数</div>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>当前已签到 {state.checkInCount} 天</div>
+                </div>
+                <Trophy size={18} color="#fbbf24" />
+              </div>
+              <div className="panel-card" style={modalRowStyle}>
+                <div>
+                  <div style={{ fontSize: 12.5, fontWeight: 800 }}>历练关卡星数</div>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>已获得 {totalStageStars} 颗通关星级</div>
+                </div>
+                <button
+                  className="btn-primary"
+                  style={{ fontSize: 11 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('campaign');
+                  }}
+                >
+                  去闯关
+                </button>
+              </div>
+              <div className="panel-card" style={modalRowStyle}>
+                <div>
+                  <div style={{ fontSize: 12.5, fontWeight: 800 }}>图鉴收录与招募</div>
+                  <div style={{ fontSize: 11, color: '#94a3b8' }}>
+                    已解锁 {state.codexUnlocked.length}/{NINJAS.length} 名忍者 · 累计招募 {state.totalPulls} 次
+                  </div>
+                </div>
+                <button
+                  className="btn-gold"
+                  style={{ fontSize: 11 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('shop', { shopSubTab: 'gacha' });
+                  }}
+                >
+                  去招募
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mansion Overview Modal ("宅") */}
+      {modal === 'mansion' && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍宅总览 · 统帅府</strong>
+              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <div className="panel-card-gold" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: 12, color: '#fde68a' }}>
+                    {village ? `${village.name} · ${rank.title}` : '未加入忍村（可前往国战选村）'}
+                  </div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: '#fbbf24' }}>
+                    全阵战力：{teamPower.toLocaleString()}
+                  </div>
+                </div>
+                <ShieldCheck size={24} color={shieldActive ? '#4ade80' : '#94a3b8'} />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, fontSize: 11 }}>
+                <div style={statBoxStyle}>
+                  <PillIcon size={24} />
+                  <span style={{ color: '#94a3b8', fontSize: 10 }}>兵粮丸</span>
+                  <strong style={{ color: '#4ade80', fontSize: 13 }}>{state.pills}</strong>
+                </div>
+                <div style={statBoxStyle}>
+                  <DanIcon size={24} />
+                  <span style={{ color: '#94a3b8', fontSize: 10 }}>转生丹</span>
+                  <strong style={{ color: '#fb923c', fontSize: 13 }}>{state.reincarnationDan}</strong>
+                </div>
+                <div style={statBoxStyle}>
+                  <PeaceShieldIcon size={24} />
+                  <span style={{ color: '#94a3b8', fontSize: 10 }}>免战牌</span>
+                  <strong style={{ color: '#38bdf8', fontSize: 13 }}>{state.peaceShieldCount}</strong>
+                </div>
+                <div style={statBoxStyle}>
+                  <RecruitTokenIcon size={24} />
+                  <span style={{ color: '#94a3b8', fontSize: 10 }}>招募令</span>
+                  <strong style={{ color: '#fde047', fontSize: 13 }}>{state.recruitTokens}</strong>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  className="btn-primary"
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('lineup');
+                  }}
+                >
+                  整备队伍
+                </button>
+                <button
+                  className="btn-gold"
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('shop', { shopSubTab: 'gacha' });
+                  }}
+                >
+                  <Sparkles size={13} /> 招募忍者
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Boundary Stele Modal ("界碑") */}
+      {modal === 'stele' && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍界碑 · 传说碑铭</strong>
+              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+              <div className="panel-card-gold" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: 12, color: '#fde68a' }}>
+                    当前称号：{village ? `${village.name} · ${rank.title}` : '自由忍者 · 旅人'}
+                  </div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: '#fbbf24' }}>
+                    碑铭战力：{teamPower.toLocaleString()}
+                  </div>
+                </div>
+                <Award size={26} color="#fbbf24" />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, fontSize: 11 }}>
+                <div style={statBoxStyle}>
+                  <span style={{ color: '#94a3b8', fontSize: 10 }}>竞技排名</span>
+                  <strong style={{ color: '#fde047', fontSize: 14 }}>第 {state.arenaRank} 名</strong>
+                </div>
+                <div style={statBoxStyle}>
+                  <span style={{ color: '#94a3b8', fontSize: 10 }}>历练星数</span>
+                  <strong style={{ color: '#4ade80', fontSize: 14 }}>{totalStageStars} ★</strong>
+                </div>
+                <div style={statBoxStyle}>
+                  <span style={{ color: '#94a3b8', fontSize: 10 }}>图鉴收录</span>
+                  <strong style={{ color: '#38bdf8', fontSize: 14 }}>
+                    {state.codexUnlocked.length}/{NINJAS.length}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="panel-card" style={{ fontSize: 11.5, color: '#cbd5e1', lineHeight: 1.5 }}>
+                忍界碑铭刻着全服强者的荣耀印记。提升阵型战力、冲击竞技榜首与争夺五大忍村城池，可将你的忍名永远镌刻于界碑之巅！
+              </div>
+
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  className="btn-primary"
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('treasure', { treasureSubTab: 'arena' });
+                  }}
+                >
+                  前往竞技排行
+                </button>
+                <button
+                  className="btn-gold"
+                  style={{ flex: 1, fontSize: 12 }}
+                  onClick={() => {
+                    setModal(null);
+                    onNavigate('war');
+                  }}
+                >
+                  前往忍村国战
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Inherit / Save & Fast Test Modal ("继承") */}
+      {modal === 'inherit' && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={modalHeaderStyle}>
+              <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍术继承 · 存档与试玩通道</strong>
+              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div className="panel-card" style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.55 }}>
+                可通过【极速体验包】一键获取大量元宝、银币、兵粮丸、转生丹与招募令，体验十连抽卡、激活羁绊与 50 级转生突破。
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn-gold" style={{ flex: 1.4, fontSize: 12 }} onClick={handleFastExperiencePack}>
+                  <Rocket size={13} /> 领取极速体验包
+                </button>
+                <button
+                  className="btn-ghost"
+                  style={{ flex: 0.8, fontSize: 12 }}
+                  onClick={() => {
+                    setModal(null);
+                    onResetSave();
+                  }}
+                >
+                  <RotateCcw size={13} /> 重置存档
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-const medallionBtnStyle: React.CSSProperties = {
+const statRibbonItemStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 3,
+  minWidth: 0,
+};
+
+const statRibbonTextStyle: React.CSSProperties = {
+  fontSize: 10.5,
+  fontWeight: 900,
+  fontVariantNumeric: 'tabular-nums',
+  whiteSpace: 'nowrap',
+};
+
+const scrollChevronBtnStyle: React.CSSProperties = {
+  width: 16,
+  height: 54,
+  padding: 0,
   background: 'transparent',
   border: 'none',
+  color: '#dc2626',
+  fontSize: 22,
+  fontWeight: 900,
+  lineHeight: 1,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  textShadow: '0 1px 0 #fef08a, 0 2px 3px rgba(0,0,0,0.45)',
+};
+
+const floatBtnStyle: React.CSSProperties = {
+  position: 'relative',
+  background: 'transparent',
+  border: 'none',
+  padding: 0,
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  gap: 5,
-  fontSize: 11,
-  fontWeight: 800,
-  color: '#f8fafc',
-  cursor: 'pointer',
-  padding: 2,
 };
 
-const medallionCircleStyle: React.CSSProperties = {
-  width: 44,
-  height: 44,
-  borderRadius: '50%',
-  border: '1.5px solid rgba(254, 240, 138, 0.65)',
+const floatLabelStyle: React.CSSProperties = {
+  fontSize: 10.5,
+  fontWeight: 900,
+  lineHeight: 1.05,
+  marginTop: -2,
+  whiteSpace: 'nowrap',
+};
+
+const portalBtnStyle: React.CSSProperties = {
+  background: 'transparent',
+  border: 'none',
+  padding: 0,
   display: 'flex',
+  flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255,255,255,0.28)',
+};
+
+const portalLabelStyle: React.CSSProperties = {
+  fontSize: 13,
+  fontWeight: 900,
+  lineHeight: 1,
+  marginTop: -5,
+};
+
+const redDotStyle: React.CSSProperties = {
+  position: 'absolute',
+  top: -1,
+  right: -1,
+  width: 9,
+  height: 9,
+  borderRadius: '50%',
+  background: 'radial-gradient(circle at 30% 30%, #fca5a5, #dc2626 70%)',
+  border: '1px solid #fff',
+  boxShadow: '0 1px 4px rgba(0,0,0,0.75)',
+};
+
+const modalHeaderStyle: React.CSSProperties = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginBottom: 10,
+};
+
+const modalRowStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
 };
 
 const statBoxStyle: React.CSSProperties = {
@@ -446,15 +1454,22 @@ const statBoxStyle: React.CSSProperties = {
   gap: 2,
 };
 
-const dotBadgeStyle: React.CSSProperties = {
+const ringNudgeBtnStyle: React.CSSProperties = {
   position: 'absolute',
-  top: 0,
-  right: 10,
-  background: '#ef4444',
-  color: '#fff',
-  borderRadius: '999px',
-  fontSize: 9,
+  bottom: 138,
+  width: 22,
+  height: 28,
+  borderRadius: 12,
+  background: 'rgba(30, 16, 8, 0.56)',
+  border: '1px solid rgba(254, 240, 138, 0.5)',
+  color: '#fef08a',
+  fontSize: 18,
   fontWeight: 900,
-  padding: '1px 5px',
-  border: '1px solid #fef08a',
+  lineHeight: 1,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 6,
+  padding: 0,
+  boxShadow: '0 2px 6px rgba(0,0,0,0.45)',
 };

@@ -1,4 +1,4 @@
-interface TTGlobal {
+export interface TTGlobal {
   getStorageSync?: (key: string) => string;
   setStorageSync?: (key: string, data: string) => void;
   removeStorageSync?: (key: string) => void;
@@ -10,13 +10,41 @@ interface TTGlobal {
     onClose: (cb: (res: { isEnded: boolean }) => void) => void;
     offClose?: (cb: (res: { isEnded: boolean }) => void) => void;
   };
-  getSystemInfoSync?: () => { windowWidth: number; windowHeight: number; statusBarHeight?: number };
+  getSystemInfoSync?: () => {
+    windowWidth: number;
+    windowHeight: number;
+    screenWidth?: number;
+    screenHeight?: number;
+    pixelRatio?: number;
+    statusBarHeight?: number;
+  };
+  createCanvas?: () => any;
+  createImage?: () => any;
+  onTouchStart?: (cb: (e: any) => void) => void;
+  onTouchMove?: (cb: (e: any) => void) => void;
+  onTouchEnd?: (cb: (e: any) => void) => void;
+  onTouchCancel?: (cb: (e: any) => void) => void;
 }
 
 declare global {
   interface Window {
     tt?: TTGlobal;
   }
+}
+
+export function getTT(): TTGlobal | undefined {
+  try {
+    const g = globalThis as unknown as { tt?: TTGlobal };
+    if (g && g.tt) return g.tt;
+  } catch {
+    // ignore
+  }
+  try {
+    if (typeof window !== 'undefined' && window.tt) return window.tt;
+  } catch {
+    // ignore
+  }
+  return undefined;
 }
 
 const SAVE_KEY = 'shinobi_lord_mini_save_v1';
@@ -30,13 +58,14 @@ export function registerWebRewardAdHandler(
 }
 
 export function isDouyinRuntime(): boolean {
-  return typeof window !== 'undefined' && typeof window.tt !== 'undefined';
+  return typeof getTT() !== 'undefined';
 }
 
 export function saveGameRaw(json: string): void {
   try {
-    if (isDouyinRuntime() && window.tt?.setStorageSync) {
-      window.tt.setStorageSync(SAVE_KEY, json);
+    const tt = getTT();
+    if (tt?.setStorageSync) {
+      tt.setStorageSync(SAVE_KEY, json);
       return;
     }
     if (typeof localStorage !== 'undefined') {
@@ -49,8 +78,9 @@ export function saveGameRaw(json: string): void {
 
 export function loadGameRaw(): string | null {
   try {
-    if (isDouyinRuntime() && window.tt?.getStorageSync) {
-      const val = window.tt.getStorageSync(SAVE_KEY);
+    const tt = getTT();
+    if (tt?.getStorageSync) {
+      const val = tt.getStorageSync(SAVE_KEY);
       return val || null;
     }
     if (typeof localStorage !== 'undefined') {
@@ -64,8 +94,9 @@ export function loadGameRaw(): string | null {
 
 export function clearGameRaw(): void {
   try {
-    if (isDouyinRuntime() && window.tt?.removeStorageSync) {
-      window.tt.removeStorageSync(SAVE_KEY);
+    const tt = getTT();
+    if (tt?.removeStorageSync) {
+      tt.removeStorageSync(SAVE_KEY);
     }
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(SAVE_KEY);
@@ -77,8 +108,9 @@ export function clearGameRaw(): void {
 
 export function vibrateLight(): void {
   try {
-    if (isDouyinRuntime() && window.tt?.vibrateShort) {
-      window.tt.vibrateShort({ type: 'light' });
+    const tt = getTT();
+    if (tt?.vibrateShort) {
+      tt.vibrateShort({ type: 'light' });
     }
   } catch {
     // ignore
@@ -87,8 +119,9 @@ export function vibrateLight(): void {
 
 export function shareShinobiRecord(title: string): boolean {
   try {
-    if (isDouyinRuntime() && window.tt?.shareAppMessage) {
-      window.tt.shareAppMessage({ title });
+    const tt = getTT();
+    if (tt?.shareAppMessage) {
+      tt.shareAppMessage({ title });
       return true;
     }
   } catch {
@@ -98,9 +131,10 @@ export function shareShinobiRecord(title: string): boolean {
 }
 
 export function showRewardedAd(title: string, rewardText: string, onReward: () => void): void {
-  if (isDouyinRuntime() && window.tt?.createRewardedVideoAd) {
+  const tt = getTT();
+  if (tt?.createRewardedVideoAd) {
     try {
-      const ad = window.tt.createRewardedVideoAd({ adUnitId: 'tt_rewarded_shinobi_01' });
+      const ad = tt.createRewardedVideoAd({ adUnitId: 'tt_rewarded_shinobi_01' });
       const handler = (res: { isEnded: boolean }) => {
         if (res?.isEnded) onReward();
         ad.offClose?.(handler);

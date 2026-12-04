@@ -1,4 +1,6 @@
 {
+  "compileType": "game",
+  "libVersion": "2.93.0",
   "setting": {
     "urlCheck": false,
     "es6": true,

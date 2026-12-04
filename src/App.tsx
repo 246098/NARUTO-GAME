@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { NINJA_MAP } from './data/ninjas';
 import { GameState } from './data/types';
 import { sound } from './engine/sound';
 import { createInitialGameState, loadInitialState, persistState } from './engine/store';
@@ -8,8 +9,9 @@ import { AmbientParticles } from './components/AmbientParticles';
 import { BottomNav, NavTab } from './components/BottomNav';
 import { TopBar } from './components/TopBar';
 import { RewardAdModal } from './components/RewardAdModal';
-import { HomeScreen } from './screens/HomeScreen';
+import { HomeScreen, NavigateOptions } from './screens/HomeScreen';
 import { LineupScreen } from './screens/LineupScreen';
+import { BagScreen } from './screens/BagScreen';
 import { CampaignScreen } from './screens/CampaignScreen';
 import { TreasureScreen } from './screens/TreasureScreen';
 import { NationalWarScreen } from './screens/NationalWarScreen';
@@ -18,6 +20,9 @@ import { ShopScreen } from './screens/ShopScreen';
 export function App() {
   const [state, setState] = useState<GameState>(() => loadInitialState());
   const [tab, setTab] = useState<NavTab>('home');
+  const [treasureSubTab, setTreasureSubTab] = useState<'snatch' | 'arena'>('snatch');
+  const [shopSubTab, setShopSubTab] = useState<'gacha' | 'items'>('gacha');
+  const [lineupSlot, setLineupSlot] = useState<number>(0);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | null>(null);
 
@@ -60,57 +65,91 @@ export function App() {
     showToast('已重置存档，重新开启忍界征程！');
   };
 
+  const navigateTo = (nextTab: NavTab, opts?: NavigateOptions) => {
+    sound.playTap();
+    if (opts?.treasureSubTab) setTreasureSubTab(opts.treasureSubTab);
+    if (opts?.shopSubTab) setShopSubTab(opts.shopSubTab);
+    if (typeof opts?.lineupSlot === 'number') setLineupSlot(opts.lineupSlot);
+    setTab(nextTab);
+  };
+
   const hasTreasureSynthReady = Object.values(state.treasureFragments).some((arr) =>
     arr.every((c) => c >= 1)
   );
+  const hasNinjaFragReady = Object.entries(state.ninjaFragments).some(([tid, cnt]) => {
+    const tpl = NINJA_MAP[tid];
+    return Boolean(tpl && cnt >= tpl.fragmentsNeeded);
+  });
 
   return (
     <div className="app-viewport">
       <div className="mobile-shell">
-        <AmbientParticles />
-        <TopBar state={state} onToggleMute={handleToggleMute} />
+        {tab !== 'home' && <AmbientParticles />}
+        <TopBar
+          state={state}
+          onToggleMute={handleToggleMute}
+          onOpenFeed={() => navigateTo('war')}
+        />
 
         {toast && <div className="toast-banner">{toast}</div>}
 
-        <main className="scroll-content">
+        <main className={tab === 'home' ? 'home-stage-main' : 'scroll-content'}>
           {tab === 'home' && (
             <HomeScreen
               state={state}
               setState={setState}
-              onNavigate={(nextTab) => {
-                sound.playTap();
-                setTab(nextTab);
-              }}
+              onNavigate={navigateTo}
               onToast={showToast}
               onResetSave={handleResetSave}
             />
           )}
           {tab === 'lineup' && (
-            <LineupScreen state={state} setState={setState} onToast={showToast} />
+            <LineupScreen
+              state={state}
+              setState={setState}
+              onToast={showToast}
+              initialSlot={lineupSlot}
+            />
+          )}
+          {tab === 'bag' && (
+            <BagScreen
+              state={state}
+              setState={setState}
+              onNavigate={(nextTab) => navigateTo(nextTab)}
+              onToast={showToast}
+            />
           )}
           {tab === 'campaign' && (
             <CampaignScreen state={state} setState={setState} onToast={showToast} />
           )}
           {tab === 'treasure' && (
-            <TreasureScreen state={state} setState={setState} onToast={showToast} />
+            <TreasureScreen
+              state={state}
+              setState={setState}
+              onToast={showToast}
+              initialSubTab={treasureSubTab}
+            />
           )}
           {tab === 'war' && (
             <NationalWarScreen state={state} setState={setState} onToast={showToast} />
           )}
           {tab === 'shop' && (
-            <ShopScreen state={state} setState={setState} onToast={showToast} />
+            <ShopScreen
+              state={state}
+              setState={setState}
+              onToast={showToast}
+              initialSubTab={shopSubTab}
+            />
           )}
         </main>
 
         <BottomNav
           active={tab}
-          onChange={(nextTab) => {
-            sound.playTap();
-            setTab(nextTab);
-          }}
+          onChange={(nextTab) => navigateTo(nextTab)}
           badges={{
+            bag: hasNinjaFragReady,
             treasure: hasTreasureSynthReady,
-            war: !state.village,
+            shop: state.recruitTokens > 0,
           }}
         />
 

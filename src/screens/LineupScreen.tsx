@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Sparkles, ArrowUpCircle, ShieldCheck, Wand2, Link2, Swords } from 'lucide-react';
 import { BOND_MAP } from '../data/bonds';
 import { EQUIPMENT_MAP } from '../data/equipments';
@@ -24,6 +24,7 @@ interface LineupScreenProps {
   state: GameState;
   setState: React.Dispatch<React.SetStateAction<GameState>>;
   onToast: (msg: string) => void;
+  initialSlot?: number;
 }
 
 const SLOT_LABELS: Record<EquipSlot, string> = {
@@ -33,8 +34,14 @@ const SLOT_LABELS: Record<EquipSlot, string> = {
   accessory: '饰品',
 };
 
-export const LineupScreen: React.FC<LineupScreenProps> = ({ state, setState, onToast }) => {
-  const [selectedSlot, setSelectedSlot] = useState<number>(0);
+export const LineupScreen: React.FC<LineupScreenProps> = ({ state, setState, onToast, initialSlot }) => {
+  const [selectedSlot, setSelectedSlot] = useState<number>(initialSlot ?? 0);
+
+  useEffect(() => {
+    if (typeof initialSlot === 'number' && initialSlot >= 0 && initialSlot < 6) {
+      setSelectedSlot(initialSlot);
+    }
+  }, [initialSlot]);
   const [swapPickerSlot, setSwapPickerSlot] = useState<number | null>(null);
   const [growthModalUid, setGrowthModalUid] = useState<string | null>(null);
   const [selectedFodder, setSelectedFodder] = useState<string[]>([]);

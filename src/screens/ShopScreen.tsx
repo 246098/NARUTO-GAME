@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sparkles, ShoppingBag, Tv, Ticket } from 'lucide-react';
 import { NINJA_MAP } from '../data/ninjas';
 import { GachaRecord, GameState } from '../data/types';
@@ -20,6 +20,7 @@ interface ShopScreenProps {
   state: GameState;
   setState: React.Dispatch<React.SetStateAction<GameState>>;
   onToast: (msg: string) => void;
+  initialSubTab?: 'gacha' | 'items';
 }
 
 const BANNER_SHOWCASE: Record<BannerId, { featuredIds: string[]; tag: string }> = {
@@ -28,8 +29,14 @@ const BANNER_SHOWCASE: Record<BannerId, { featuredIds: string[]; tag: string }> 
   genin: { featuredIds: ['cherry_fist', 'sand_emperor'], tag: '银币畅抽狗粮' },
 };
 
-export const ShopScreen: React.FC<ShopScreenProps> = ({ state, setState, onToast }) => {
-  const [subTab, setSubTab] = useState<'gacha' | 'items'>('gacha');
+export const ShopScreen: React.FC<ShopScreenProps> = ({ state, setState, onToast, initialSubTab }) => {
+  const [subTab, setSubTab] = useState<'gacha' | 'items'>(initialSubTab ?? 'gacha');
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
   const [pullResults, setPullResults] = useState<GachaRecord[] | null>(null);
 
   const handlePull = (bannerId: BannerId, count: 1 | 10, useToken = false) => {

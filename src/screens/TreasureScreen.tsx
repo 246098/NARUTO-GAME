@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Shield, Swords, RefreshCw, Sparkles, Trophy, History } from 'lucide-react';
 import { ARENA_LADDER_PRESETS } from '../data/nationalWar';
 import { NINJA_MAP } from '../data/ninjas';
@@ -22,6 +22,7 @@ interface TreasureScreenProps {
   state: GameState;
   setState: React.Dispatch<React.SetStateAction<GameState>>;
   onToast: (msg: string) => void;
+  initialSubTab?: 'snatch' | 'arena';
 }
 
 const FRAG_POSITIONS = [
@@ -31,8 +32,19 @@ const FRAG_POSITIONS = [
   { label: '风之印', x: 15, y: 50 },
 ];
 
-export const TreasureScreen: React.FC<TreasureScreenProps> = ({ state, setState, onToast }) => {
-  const [subTab, setSubTab] = useState<'snatch' | 'arena'>('snatch');
+export const TreasureScreen: React.FC<TreasureScreenProps> = ({
+  state,
+  setState,
+  onToast,
+  initialSubTab,
+}) => {
+  const [subTab, setSubTab] = useState<'snatch' | 'arena'>(initialSubTab ?? 'snatch');
+
+  useEffect(() => {
+    if (initialSubTab) {
+      setSubTab(initialSubTab);
+    }
+  }, [initialSubTab]);
   const [selectedTreasureId, setSelectedTreasureId] = useState<string>(TREASURES[0].id);
   const [pickingFragIdx, setPickingFragIdx] = useState<number | null>(null);
   const [targets, setTargets] = useState<SnatchTarget[]>([]);
