@@ -417,6 +417,7 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
           setState((prev) => ({ ...prev, muted: !prev.muted }));
         },
         onOpenFeed: () => appCtx.navigate('war'),
+        hideAnnouncement: tab === 'home',
       });
 
       if (tab === 'home') {

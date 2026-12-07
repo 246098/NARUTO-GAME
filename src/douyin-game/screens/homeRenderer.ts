@@ -1,8 +1,8 @@
 import {
   BUILDING_ASSETS,
   FLOAT_ICON_ASSETS,
+  PORTAL_ASSETS,
   SCENE_ASSETS,
-  STATION_META,
   SUB_STRIP_ASSETS,
   SubStripAssetKey,
 } from '../../data/homeAssets';
@@ -21,15 +21,11 @@ import {
   HitBox,
   addHitBox,
   drawButton,
-  drawDojoVector,
   drawMansionVector,
   drawModalFrame,
   drawNinjaCard,
   drawOutlineText,
   drawRedDot,
-  drawRelicAltarVector,
-  drawSteleVector,
-  drawVillageSealVector,
   fillRoundRect,
   fitText,
 } from '../uiPrimitives';
@@ -79,81 +75,92 @@ export function renderHomeScreen(
     return Boolean(tpl && cnt >= tpl.fragmentsNeeded);
   }).length;
 
-  // 1. Combat Stat Ribbon (22px)
+  // 1. Unified Parchment Combat Stat Ribbon (24px, 3 dark recessed pills)
   const ribY = topY;
-  const ribGrad = ctx.createLinearGradient(0, ribY, 0, ribY + 22);
-  ribGrad.addColorStop(0, '#52331b');
-  ribGrad.addColorStop(1, '#311c0d');
+  const ribGrad = ctx.createLinearGradient(0, ribY, 0, ribY + 24);
+  ribGrad.addColorStop(0, '#cda97b');
+  ribGrad.addColorStop(1, '#be9667');
   ctx.fillStyle = ribGrad;
-  ctx.fillRect(0, ribY, W, 22);
-  ctx.fillStyle = '#966c33';
-  ctx.fillRect(0, ribY + 21, W, 1.5);
+  ctx.fillRect(0, ribY, W, 24);
+  ctx.fillStyle = '#2b3f16';
+  ctx.fillRect(0, ribY + 22, W, 2);
 
   const atkRange = `${Math.round(teamAtk * 0.96).toLocaleString()}-${Math.round(teamAtk * 1.04).toLocaleString()}`;
   const defRange = `${Math.round(teamDef * 0.96).toLocaleString()}-${Math.round(teamDef * 1.04).toLocaleString()}`;
-  drawOutlineText(ctx, `攻 ${atkRange}`, 66, ribY + 11, { size: 10.5 });
-  drawOutlineText(ctx, `防 ${defRange}`, 195, ribY + 11, { size: 10.5 });
-  drawOutlineText(ctx, `★ 战力 ${teamPower.toLocaleString()}`, 324, ribY + 11, {
-    size: 10.5,
-    color: '#fde047',
+  const pwrText = teamPower.toLocaleString();
+  const pills = [
+    { x: 8, w: 126, text: atkRange, iconColor: '#c084fc', iconGlyph: '⚔' },
+    { x: 140, w: 126, text: defRange, iconColor: '#c08457', iconGlyph: '🛡' },
+    { x: 272, w: W - 280, text: pwrText, iconColor: '#ec4899', iconGlyph: '★' },
+  ];
+  pills.forEach((p) => {
+    fillRoundRect(ctx, p.x + 8, ribY + 3, p.w - 8, 16, 8, '#3d2210', '#8f6739', 1);
+    ctx.fillStyle = p.iconColor;
+    ctx.beginPath();
+    ctx.arc(p.x + 8, ribY + 11, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    drawOutlineText(ctx, p.text, p.x + 19, ribY + 11.5, { size: 10, align: 'left' });
   });
 
-  // 2. Horizontal 5-Slot Ninja Lineup Scroll (78px)
-  const scrollYPos = ribY + 22;
-  const scrollH = 78;
+  // 2. Horizontal 5-Slot Ninja Lineup Bamboo Scroll (84px)
+  const scrollYPos = ribY + 24;
+  const scrollH = 84;
   const greenBar = ctx.createLinearGradient(0, scrollYPos, 0, scrollYPos + scrollH);
-  greenBar.addColorStop(0, '#4b6e24');
-  greenBar.addColorStop(1, '#2b4513');
+  greenBar.addColorStop(0, '#324a18');
+  greenBar.addColorStop(1, '#1c2c0c');
   ctx.fillStyle = greenBar;
   ctx.fillRect(0, scrollYPos, W, scrollH);
-  ctx.fillStyle = '#2b180a';
+  ctx.fillStyle = '#1e160c';
   ctx.fillRect(0, scrollYPos + scrollH - 2, W, 2);
 
-  // Left & Right bamboo scroll rollers
-  [0, W - 13].forEach((rx) => {
-    const rGrad = ctx.createLinearGradient(rx, scrollYPos, rx + 13, scrollYPos);
-    rGrad.addColorStop(0, '#1b3811');
-    rGrad.addColorStop(0.5, '#8bc34a');
-    rGrad.addColorStop(1, '#2f5718');
+  // Left & Right glossy emerald bamboo rollers
+  [0, W - 15].forEach((rx) => {
+    const rGrad = ctx.createLinearGradient(rx, scrollYPos, rx + 15, scrollYPos);
+    rGrad.addColorStop(0, '#163b0b');
+    rGrad.addColorStop(0.55, '#84e148');
+    rGrad.addColorStop(1, '#1f5c10');
     ctx.fillStyle = rGrad;
-    ctx.fillRect(rx, scrollYPos, 13, scrollH - 2);
-    fillRoundRect(ctx, rx, scrollYPos, 13, 8, 2, '#d4a64a', '#241305', 1);
-    fillRoundRect(ctx, rx, scrollYPos + scrollH - 10, 13, 8, 2, '#d4a64a', '#241305', 1);
+    ctx.fillRect(rx, scrollYPos, 15, scrollH - 2);
+    fillRoundRect(ctx, rx - 1, scrollYPos, 17, 10, 3, '#b8b85a', '#181a08', 1.2);
+    fillRoundRect(ctx, rx - 1, scrollYPos + scrollH - 12, 17, 10, 3, '#b8b85a', '#181a08', 1.2);
   });
 
   // Cream parchment inset
-  const insetGrad = ctx.createLinearGradient(0, scrollYPos + 3, 0, scrollYPos + scrollH - 4);
-  insetGrad.addColorStop(0, '#f3e4bf');
-  insetGrad.addColorStop(1, '#dfc38d');
+  const insetGrad = ctx.createLinearGradient(0, scrollYPos + 2, 0, scrollYPos + scrollH - 4);
+  insetGrad.addColorStop(0, '#f8edd5');
+  insetGrad.addColorStop(1, '#e7d1a3');
   ctx.fillStyle = insetGrad;
-  ctx.fillRect(13, scrollYPos + 3, W - 26, scrollH - 7);
+  ctx.fillRect(15, scrollYPos + 2, W - 30, scrollH - 6);
 
   // Chevrons
   drawOutlineText(ctx, '‹', 21, scrollYPos + scrollH / 2 - 1, {
-    size: 20,
+    size: 22,
     color: '#dc2626',
-    strokeColor: '#fef08a',
+    strokeColor: '#fffbeb',
   });
-  addHitBox(hits, 'scroll_prev', 13, scrollYPos + 3, 18, scrollH - 7, () => {
+  addHitBox(hits, 'scroll_prev', 15, scrollYPos + 2, 16, scrollH - 6, () => {
     app.setHomeScrollOffset(0);
   });
 
   drawOutlineText(ctx, '›', W - 21, scrollYPos + scrollH / 2 - 1, {
-    size: 20,
+    size: 22,
     color: '#dc2626',
-    strokeColor: '#fef08a',
+    strokeColor: '#fffbeb',
   });
-  addHitBox(hits, 'scroll_next', W - 31, scrollYPos + 3, 18, scrollH - 7, () => {
+  addHitBox(hits, 'scroll_next', W - 31, scrollYPos + 2, 16, scrollH - 6, () => {
     app.setHomeScrollOffset(1);
   });
 
   // 5 ninja slots
   const cardGap = 4;
-  const cardAreaX = 31;
-  const cardAreaW = W - 62;
+  const cardAreaX = 29;
+  const cardAreaW = W - 58;
   const cardW = (cardAreaW - cardGap * 4) / 5;
-  const cardH = 65;
-  const cardY = scrollYPos + 6;
+  const cardH = 73;
+  const cardY = scrollYPos + 5;
 
   for (let i = 0; i < 5; i++) {
     const realIdx = i + app.homeScrollOffset;
@@ -171,15 +178,16 @@ export function renderHomeScreen(
         level: ninja.level,
         reincarnation: ninja.reincarnation,
         classicBadge: true,
+        faceCrop: true,
       });
     } else {
-      fillRoundRect(ctx, cx, cardY, cardW, cardH, 5, '#c7a46a', '#785027', 1.4);
-      drawOutlineText(ctx, '+', cx + cardW / 2, cardY + 26, { size: 16 });
+      fillRoundRect(ctx, cx, cardY, cardW, cardH, 4, '#c7a46a', '#785027', 1.4);
+      drawOutlineText(ctx, '+', cx + cardW / 2, cardY + 29, { size: 16 });
       ctx.font = `800 9.5px ${FONT_FAMILY}`;
       ctx.fillStyle = '#451a03';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('上阵', cx + cardW / 2, cardY + 46);
+      ctx.fillText('上阵', cx + cardW / 2, cardY + 50);
     }
 
     addHitBox(hits, `home_slot_${realIdx}`, cx, cardY, cardW, cardH, () => {
@@ -187,18 +195,10 @@ export function renderHomeScreen(
     });
   }
 
-  // 3. Modular Layered Village Stage (360° Orbital Turntable)
+  // 3. Full-Bleed Classic Village Stage (1:1 Static Scenic Composition)
   const stageY = scrollYPos + scrollH;
   const stageH = H - DOCK_H - stageY;
   const stageBot = stageY + stageH;
-  const ringRad = (app.ringAngle * Math.PI) / 180;
-  const parallax = Math.sin(ringRad) * 28 + Math.cos(ringRad) * 14;
-
-  const activeStation = STATION_META.reduce((best, st) => {
-    const d = Math.cos(((st.baseAngle + app.ringAngle) * Math.PI) / 180);
-    const bestD = Math.cos(((best.baseAngle + app.ringAngle) * Math.PI) / 180);
-    return d > bestD ? st : best;
-  }, STATION_META[0]);
 
   ctx.save();
   ctx.beginPath();
@@ -206,83 +206,229 @@ export function renderHomeScreen(
   ctx.clip();
 
   const skyGrad = ctx.createLinearGradient(0, stageY, 0, stageBot);
-  skyGrad.addColorStop(0, '#0c9be8');
-  skyGrad.addColorStop(0.38, '#34b3f7');
-  skyGrad.addColorStop(0.62, '#87d6fb');
-  skyGrad.addColorStop(1, '#5b3e24');
+  skyGrad.addColorStop(0, '#0091eb');
+  skyGrad.addColorStop(0.36, '#24aeff');
+  skyGrad.addColorStop(0.58, '#82d7ff');
+  skyGrad.addColorStop(0.66, '#4c3b2e');
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, stageY, W, stageH);
 
   // Layer 0: Panoramic Sky Backdrop
   const skyImg = surface.loadImage(SCENE_ASSETS.sky);
   if (skyImg) {
-    const sw = W * 1.36;
-    const sh = stageH * 0.76;
-    ctx.drawImage(skyImg, (W - sw) / 2 + parallax * 0.42, stageY, sw, sh);
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    const sw = W * 1.15;
+    const sh = stageH * 0.58;
+    ctx.drawImage(skyImg, (W - sw) / 2, stageY, sw, sh);
+    ctx.restore();
   }
 
-  // Layer 1: Far Carved Cliff Monuments & Pine Ridges
+  // Layer 1: Hokage Rock Monument Cliff Centered in Sky Gap
   const mtImg = surface.loadImage(SCENE_ASSETS.farMountains);
   if (mtImg) {
-    const mw = W * 1.32;
+    ctx.save();
+    ctx.globalAlpha = 0.92;
+    const mw = W * 1.22;
     const mh = mw * ((mtImg.height || 360) / (mtImg.width || 768));
-    ctx.drawImage(mtImg, (W - mw) / 2 + parallax * 0.85, stageBot - 168 - mh, mw, mh);
+    ctx.drawImage(mtImg, (W - mw) / 2, stageBot - stageH * 0.34 - mh, mw, mh);
+    ctx.restore();
   }
 
   // Layer 2: Midground Village Rooftops & Sakura Framing
   const mvImg = surface.loadImage(SCENE_ASSETS.midVillage);
   if (mvImg) {
-    const vw = W * 1.38;
+    const vw = W * 1.2;
     const vh = vw * ((mvImg.height || 380) / (mvImg.width || 768));
-    ctx.drawImage(mvImg, (W - vw) / 2 + parallax * 1.35, stageBot - 138 - vh, vw, vh);
+    ctx.drawImage(mvImg, (W - vw) / 2, stageBot - stageH * 0.3 - vh, vw, vh);
   }
 
-  // Atmospheric mood glaze matching active landmark
-  const moodMap: Record<string, string> = {
-    mansion: 'rgba(56, 189, 248, 0.12)',
-    stele: 'rgba(251, 191, 36, 0.16)',
-    relic: 'rgba(168, 85, 247, 0.14)',
-    dojo: 'rgba(14, 165, 233, 0.14)',
-  };
-  const moodGrad = ctx.createRadialGradient(W / 2, stageY + stageH * 0.45, 10, W / 2, stageY + stageH * 0.45, 220);
-  moodGrad.addColorStop(0, moodMap[activeStation.id] ?? 'rgba(251,191,36,0.12)');
-  moodGrad.addColorStop(1, 'transparent');
-  ctx.fillStyle = moodGrad;
-  ctx.fillRect(0, stageY, W, stageH);
-
-  // Layer 3: Stationary Underside Stone Thickness + Perspective Rotating Stone Disc
+  // Layer 3: Semicircular Dark-Stone Arena Plaza with Pale Sandstone Outer Curb
   ctx.save();
-  ctx.fillStyle = '#3b2412';
   ctx.beginPath();
-  ctx.ellipse(W / 2, stageBot - 105, 193, 89, 0, 0, Math.PI * 2);
+  ctx.ellipse(W / 2, stageBot - 16, W * 0.64, stageH * 0.41, 0, Math.PI, Math.PI * 2);
+  ctx.lineTo(W, stageBot);
+  ctx.lineTo(0, stageBot);
+  ctx.closePath();
+  const plazaGrad = ctx.createRadialGradient(W / 2, stageBot - 55, 16, W / 2, stageBot - 55, W * 0.62);
+  plazaGrad.addColorStop(0, '#6d5b4d');
+  plazaGrad.addColorStop(0.5, '#4a3d33');
+  plazaGrad.addColorStop(1, '#261e19');
+  ctx.fillStyle = plazaGrad;
   ctx.fill();
-  ctx.strokeStyle = '#241409';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = '#d5c7ab';
   ctx.stroke();
 
-  const discImg = surface.loadImage(SCENE_ASSETS.plazaDisc);
-  if (discImg) {
-    ctx.save();
-    ctx.translate(W / 2, stageBot - 110);
-    ctx.scale(1, 0.46);
-    ctx.rotate(ringRad);
-    ctx.drawImage(discImg, -192, -192, 384, 384);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = '#c29963';
-    ctx.beginPath();
-    ctx.ellipse(W / 2, stageBot - 110, 190, 86, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Concentric stone rings & crimson magic circle
+  ctx.strokeStyle = 'rgba(154, 137, 118, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(W / 2, stageBot - 56, W * 0.49, stageH * 0.29, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(W / 2, stageBot - 56, W * 0.31, stageH * 0.18, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(239, 68, 68, 0.62)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.ellipse(W / 2, stageBot - 68, 86, 46, 0, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
+
+  // Left & Right Edge Cropped Monuments
+  fillRoundRect(ctx, -10, stageBot - stageH * 0.42, 54, 88, 12, '#8b9676', '#262c1c', 2);
+  drawOutlineText(ctx, '行', 15, stageBot - stageH * 0.34, { size: 15, color: '#2e3522', strokeColor: '#d9dec8' });
+  addHitBox(hits, 'edge_stele', 0, stageBot - stageH * 0.42, 48, 88, () => app.setHomeModal('stele'));
+
+  fillRoundRect(ctx, W - 56, stageBot - stageH * 0.41, 68, 82, 8, '#b91c1c', '#fde047', 2);
+  fillRoundRect(ctx, W - 50, stageBot - stageH * 0.35, 22, 22, 11, '#fffbeb', '#451a03', 1.5);
+  ctx.font = `900 12px ${FONT_FAMILY}`;
+  ctx.fillStyle = '#29160a';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('跨', W - 39, stageBot - stageH * 0.35 + 11.5);
+  fillRoundRect(ctx, W - 34, stageBot - stageH * 0.38, 36, 36, 18, '#fbbf24', '#991b1b', 2.5);
+  ctx.font = `900 17px ${FONT_FAMILY}`;
+  ctx.fillStyle = '#1f1203';
+  ctx.fillText('武', W - 16, stageBot - stageH * 0.38 + 18.5);
+  addHitBox(hits, 'edge_arena', W - 56, stageBot - stageH * 0.41, 56, 82, () =>
+    app.navigate('treasure', { treasureSubTab: 'arena' })
+  );
+
+  // Center Background Mansion ("宅")
+  const mansionW = 148;
+  const mansionH = mansionW * 0.96;
+  const mansionX = W / 2 - mansionW / 2;
+  const mansionBot = stageBot - stageH * 0.32;
+  const mansionY = mansionBot - mansionH;
+  const mansionImg = surface.loadImage(BUILDING_ASSETS.mansion);
+  if (mansionImg) {
+    ctx.drawImage(mansionImg, mansionX, mansionY, mansionW, mansionH);
+    fillRoundRect(ctx, W / 2 - 15, mansionY + mansionH * 0.35, 30, 22, 5, '#ffffff', '#3b1d07', 2);
+    ctx.font = `900 16px ${FONT_FAMILY}`;
+    ctx.fillStyle = '#111827';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('宅', W / 2, mansionY + mansionH * 0.35 + 11.5);
+  } else {
+    drawMansionVector(ctx, W / 2, mansionBot, 1, now);
+  }
+  addHitBox(hits, 'center_mansion', mansionX + 18, mansionY + 12, mansionW - 36, mansionH - 20, () =>
+    app.setHomeModal('mansion')
+  );
+
+  // Foreground 5 Plaza Portals + Center "火" Crest
+  const drawPortalNode = (
+    id: string,
+    asset: string,
+    label: string,
+    cx: number,
+    cy: number,
+    size: number,
+    isOrg: boolean,
+    onTap: () => void
+  ) => {
+    const pressed = app.pressedHitId === id;
+    const img = surface.loadImage(asset);
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (pressed) ctx.scale(0.91, 0.91);
+    if (img) {
+      ctx.drawImage(img, -size / 2, -size / 2, size, isOrg ? size * 0.88 : size);
+    } else {
+      fillRoundRect(ctx, -size / 2, -size / 2, size, size, size / 2, '#991b1b', '#fbbf24', 1.6);
+    }
+    drawOutlineText(ctx, label, 0, size * 0.34, {
+      size: isOrg ? 18 : 15,
+      color: isOrg ? '#ffae38' : '#fde047',
+      strokeColor: '#2b0c04',
+      lineWidth: 3.4,
+    });
+    ctx.restore();
+    addHitBox(hits, id, cx - size / 2, cy - size / 2, size, size + 8, onTap);
+  };
+
+  drawPortalNode(
+    'portal_treasure',
+    PORTAL_ASSETS.treasure,
+    '夺宝',
+    W * 0.275,
+    stageBot - stageH * 0.275,
+    56,
+    false,
+    () => app.navigate('treasure', { treasureSubTab: 'snatch' })
+  );
+  drawPortalNode(
+    'portal_org',
+    PORTAL_ASSETS.org,
+    '组织',
+    W * 0.5,
+    stageBot - stageH * 0.295,
+    78,
+    true,
+    () => app.setHomeModal('mansion')
+  );
+  drawPortalNode(
+    'portal_war',
+    PORTAL_ASSETS.war,
+    '国战',
+    W * 0.725,
+    stageBot - stageH * 0.275,
+    56,
+    false,
+    () => app.navigate('war')
+  );
+  drawPortalNode(
+    'portal_stage',
+    PORTAL_ASSETS.stage,
+    '闯关',
+    W * 0.15,
+    stageBot - stageH * 0.165,
+    50,
+    false,
+    () => app.navigate('campaign')
+  );
+  drawPortalNode(
+    'portal_arena',
+    PORTAL_ASSETS.arena,
+    '竞技',
+    W * 0.85,
+    stageBot - stageH * 0.165,
+    50,
+    false,
+    () => app.navigate('treasure', { treasureSubTab: 'arena' })
+  );
+
+  // Center Village Seal ("火")
+  const sealCy = stageBot - stageH * 0.145;
+  const sealPressed = app.pressedHitId === 'plaza_village_seal';
+  const kanji = village?.kanji ?? '火';
+  ctx.save();
+  ctx.translate(W / 2, sealCy);
+  if (sealPressed) ctx.scale(0.91, 0.91);
+  ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.arc(0, 2, 26, 0.3, Math.PI * 1.85);
+  ctx.stroke();
+  drawOutlineText(ctx, kanji, 0, 2, {
+    size: 44,
+    color: '#fb923c',
+    strokeColor: '#3b0703',
+    lineWidth: 5.5,
+  });
+  ctx.restore();
+  addHitBox(hits, 'plaza_village_seal', W / 2 - 44, sealCy - 32, 88, 64, () => app.navigate('war'));
 
   // Top Floating Sky Icons
   drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
     id: 'sky_rank',
-    x: 7,
-    y: stageY + 6,
-    w: 38,
-    h: 38,
+    x: 6,
+    y: stageY + 4,
+    w: 42,
+    h: 42,
     bg: '#0284c7',
     glyph: '榜',
     asset: FLOAT_ICON_ASSETS.rank,
@@ -290,16 +436,17 @@ export function renderHomeScreen(
     onTap: () => app.navigate('treasure', { treasureSubTab: 'arena' }),
   });
 
-  // Right-center 5 icons
+  // Top-right 5 icons: EXP, 每日奖励, 交易(tile), 继承(tile), 活动
   const rightTopIcons = [
     {
       id: 'sky_exp',
       label: '',
-      bg: '#16a34a',
+      bg: '#7e22ce',
       glyph: 'EXP',
       asset: FLOAT_ICON_ASSETS.exp,
       overlayText: 'EXP',
       badge: false,
+      tileLabel: undefined as string | undefined,
       onTap: () => app.navigate('lineup'),
     },
     {
@@ -309,24 +456,27 @@ export function renderHomeScreen(
       glyph: '奖',
       asset: FLOAT_ICON_ASSETS.daily,
       badge: !checkedInToday,
+      tileLabel: undefined as string | undefined,
       onTap: () => handleDailyCheckIn(app),
     },
     {
       id: 'sky_trade',
-      label: '交易',
-      bg: '#7f1d1d',
-      glyph: '贸',
-      asset: FLOAT_ICON_ASSETS.trade,
+      label: '',
+      bg: '#641215',
+      glyph: '⚖',
+      asset: '',
       badge: false,
+      tileLabel: '交易',
       onTap: () => app.navigate('shop', { shopSubTab: 'items' }),
     },
     {
       id: 'sky_inherit',
-      label: '继承',
-      bg: '#7f1d1d',
-      glyph: '继',
-      asset: FLOAT_ICON_ASSETS.inherit,
+      label: '',
+      bg: '#641215',
+      glyph: '↻',
+      asset: '',
       badge: false,
+      tileLabel: '继承',
       onTap: () => app.setHomeModal('inherit'),
     },
     {
@@ -336,79 +486,72 @@ export function renderHomeScreen(
       glyph: '礼',
       asset: FLOAT_ICON_ASSETS.event,
       badge: true,
+      tileLabel: undefined as string | undefined,
       onTap: () => app.setHomeModal('activity'),
     },
   ];
   rightTopIcons.forEach((ic, idx) => {
-    const ix = W - 204 + idx * 40;
-    drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
-      id: ic.id,
-      x: ix,
-      y: stageY + 5,
-      w: 34,
-      h: 34,
-      bg: ic.bg,
-      glyph: ic.glyph,
-      asset: ic.asset,
-      overlayText: ic.overlayText,
-      label: ic.label,
-      badge: ic.badge,
-      onTap: ic.onTap,
-    });
-  });
-
-  // Compact 4-Landmark Switcher Bar ("宅 | 界碑 | 秘宝 | 武馆")
-  const pillBarW = 166;
-  const pillBarH = 22;
-  const pillBarX = (W - pillBarW) / 2;
-  const pillBarY = stageY + 50;
-  fillRoundRect(ctx, pillBarX, pillBarY, pillBarW, pillBarH, 11, 'rgba(30, 16, 8, 0.84)', 'rgba(251, 191, 36, 0.55)', 1);
-  const pillW = (pillBarW - 8) / 4;
-  STATION_META.forEach((st, idx) => {
-    const px = pillBarX + 4 + idx * pillW;
-    const isAct = activeStation.id === st.id;
-    if (isAct) {
-      fillRoundRect(ctx, px + 1, pillBarY + 2.5, pillW - 2, pillBarH - 5, 8, '#f59e0b', '#fffbeb', 1);
+    const ix = W - 216 + idx * 42;
+    if (ic.tileLabel) {
+      fillRoundRect(ctx, ix, stageY + 4, 38, 38, 8, '#641215', '#e6c496', 1.4);
+      drawOutlineText(ctx, ic.glyph, ix + 19, stageY + 17, { size: 15, color: '#fffbeb' });
+      drawOutlineText(ctx, ic.tileLabel, ix + 19, stageY + 34, { size: 9.5, color: '#ffffff' });
+      addHitBox(hits, ic.id, ix, stageY + 4, 38, 38, ic.onTap);
+    } else {
+      drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
+        id: ic.id,
+        x: ix,
+        y: stageY + 4,
+        w: 38,
+        h: 38,
+        bg: ic.bg,
+        glyph: ic.glyph,
+        asset: ic.asset,
+        overlayText: ic.overlayText,
+        label: ic.label,
+        badge: ic.badge,
+        onTap: ic.onTap,
+      });
     }
-    ctx.font = `900 10.5px ${FONT_FAMILY}`;
-    ctx.fillStyle = isAct ? '#2c1303' : '#fde68a';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(st.shortLabel, px + pillW / 2, pillBarY + pillBarH / 2 + 0.5);
-    addHitBox(hits, `pill_${st.id}`, px, pillBarY - 2, pillW, pillBarH + 4, () => {
-      app.rotateStationToFront(st.baseAngle);
-    });
   });
 
   // Left Edge Vertical Column
   const leftCol = [
     { id: 'left_chest', bg: '#581c87', glyph: '宝', asset: FLOAT_ICON_ASSETS.chest, badge: true, onTap: () => app.setHomeModal('activity') },
-    { id: 'left_super', bg: '#1e1b4b', glyph: '超忍', asset: FLOAT_ICON_ASSETS.superNinja, overlayText: '超忍', badge: true, onTap: () => app.setHomeModal('codex') },
+    { id: 'left_super', bg: '#2e1065', glyph: '超忍', asset: '', badge: true, onTap: () => app.setHomeModal('codex') },
     { id: 'left_wheel', bg: '#0c4a6e', glyph: '转盘', asset: FLOAT_ICON_ASSETS.wheel, badge: true, onTap: () => handleWheelAd(app) },
   ];
   leftCol.forEach((ic, idx) => {
-    drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
-      id: ic.id,
-      x: 7,
-      y: stageY + 54 + idx * 44,
-      w: 36,
-      h: 36,
-      bg: ic.bg,
-      glyph: ic.glyph,
-      asset: ic.asset,
-      overlayText: ic.overlayText,
-      badge: ic.badge,
-      onTap: ic.onTap,
-    });
+    const iy = stageY + 56 + idx * 48;
+    if (ic.id === 'left_super') {
+      fillRoundRect(ctx, 6, iy, 40, 40, 8, '#2e1065', '#facc15', 1.8);
+      drawOutlineText(ctx, '超', 26, iy + 13, { size: 15, color: '#fde047' });
+      drawOutlineText(ctx, '忍', 26, iy + 29, { size: 15, color: '#fde047' });
+      drawRedDot(ctx, 43, iy + 3);
+      addHitBox(hits, ic.id, 6, iy, 40, 40, ic.onTap);
+    } else {
+      drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
+        id: ic.id,
+        x: 6,
+        y: iy,
+        w: 40,
+        h: 40,
+        bg: ic.bg,
+        glyph: ic.glyph,
+        asset: ic.asset,
+        badge: ic.badge,
+        onTap: ic.onTap,
+      });
+    }
   });
 
   // Right Edge Vertical Column
   drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
     id: 'right_7day',
-    x: W - 44,
-    y: stageY + 52,
-    w: 36,
-    h: 36,
+    x: W - 46,
+    y: stageY + 54,
+    w: 40,
+    h: 40,
     bg: '#4338ca',
     glyph: '七日',
     asset: FLOAT_ICON_ASSETS.sevenDay,
@@ -416,154 +559,22 @@ export function renderHomeScreen(
     onTap: () => app.setHomeModal('sevenDay'),
   });
 
-  // Claim captain card
+  // Claim captain card with inner bottom "领取" banner
   const capUid = state.lineup.find(Boolean);
   const capNinja = capUid ? ninjaByUid[capUid] : state.ninjas[0];
   const capTpl = capNinja ? NINJA_MAP[capNinja.templateId] : NINJAS[0];
   drawNinjaCard(ctx, surface, capTpl, {
-    x: W - 46,
+    x: W - 48,
     y: stageY + 108,
-    w: 40,
-    h: 38,
+    w: 42,
+    h: 44,
     showStar: false,
+    faceCrop: true,
   });
-  fillRoundRect(ctx, W - 44, stageY + 140, 36, 13, 3, '#b91c1c', '#fbbf24', 1);
-  drawOutlineText(ctx, '领取', W - 26, stageY + 146.5, { size: 9.5 });
+  fillRoundRect(ctx, W - 47, stageY + 138, 40, 13, 3, '#b91c1c', '#fbbf24', 1);
+  drawOutlineText(ctx, '领取', W - 27, stageY + 144.5, { size: 9.5, color: '#fde047' });
   if (readyFragCount > 0) drawRedDot(ctx, W - 8, stageY + 109);
-  addHitBox(hits, 'right_claim', W - 48, stageY + 106, 44, 50, () => app.navigate('bag'));
-
-  // Left / Right Nudge Buttons (positioned cleanly above flanking buildings)
-  fillRoundRect(ctx, 6, stageBot - 214, 22, 28, 11, 'rgba(30,16,8,0.58)', 'rgba(254,240,138,0.5)', 1);
-  drawOutlineText(ctx, '‹', 17, stageBot - 200, { size: 17, color: '#fef08a' });
-  addHitBox(hits, 'ring_nudge_r', 4, stageBot - 218, 26, 36, () => app.rotateRingStep(90));
-
-  fillRoundRect(ctx, W - 28, stageBot - 214, 22, 28, 11, 'rgba(30,16,8,0.58)', 'rgba(254,240,138,0.5)', 1);
-  drawOutlineText(ctx, '›', W - 17, stageBot - 200, { size: 17, color: '#fef08a' });
-  addHitBox(hits, 'ring_nudge_l', W - 30, stageBot - 218, 26, 36, () => app.rotateRingStep(-90));
-
-  // Orbiting Ring Stations sorted back-to-front by -depth (Top-Center behind Left/Right flanks)
-  const renderedStations = STATION_META.map((st) => {
-    const rad = ((st.baseAngle + app.ringAngle) * Math.PI) / 180;
-    const depth = Math.cos(rad);
-    const sx = W / 2 + Math.sin(rad) * 130;
-    const bottomY = stageBot - (74 + depth * 78);
-    const scale = depth >= 0 ? 0.82 + depth * 0.2 : Math.max(0.55, 0.82 + depth * 0.4);
-    const opacity = depth >= -0.05 ? 1 : Math.max(0, 1 + (depth + 0.05) * 2.4);
-    return { st, depth, sx, bottomY, scale, opacity };
-  })
-    .filter((item) => item.opacity > 0.01)
-    .sort((a, b) => b.depth - a.depth);
-
-  renderedStations.forEach(({ st, depth, sx, bottomY, scale, opacity }) => {
-    const hitId = `ring_${st.id}`;
-    const isPressed = app.pressedHitId === hitId;
-    const isFront = depth >= 0.85;
-    const drawScale = scale * (isPressed ? 0.91 : 1);
-
-    ctx.save();
-    ctx.globalAlpha = opacity;
-
-    if (isFront) {
-      const pulse = 1 + Math.sin(now * 0.005) * 0.05;
-      const aura = ctx.createRadialGradient(sx, bottomY - 10, 4, sx, bottomY - 10, 72 * pulse);
-      aura.addColorStop(0, st.glowColor);
-      aura.addColorStop(1, 'transparent');
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.ellipse(sx, bottomY - 10, 72 * pulse, 22 * pulse, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const bImg = surface.loadImage(st.asset);
-    if (bImg) {
-      const bw = st.width * drawScale;
-      const bh = bw * 0.96;
-      const bx = sx - bw / 2;
-      const by = bottomY - bh;
-      ctx.save();
-      if (isPressed) {
-        ctx.shadowColor = 'rgba(251, 191, 36, 0.95)';
-        ctx.shadowBlur = 14;
-      } else {
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
-        ctx.shadowBlur = 8;
-        ctx.shadowOffsetY = 4;
-      }
-      ctx.drawImage(bImg, bx, by, bw, bh);
-      ctx.restore();
-
-      // Crisp carved gold-lacquer plaque overlay ("宅" / "界碑" / "秘宝" / "武馆")
-      const pTopPct = parseFloat(st.plaqueTop) / 100;
-      const py = by + bh * pTopPct;
-      const pw = Math.max(26, (st.shortLabel.length === 1 ? 26 : 36) * drawScale);
-      const ph = Math.max(17, 20 * drawScale);
-      fillRoundRect(ctx, sx - pw / 2, py - ph / 2, pw, ph, 4, '#fffbeb', '#b45309', 1.5);
-      ctx.font = `900 ${Math.max(10, Math.round(13 * drawScale))}px ${FONT_FAMILY}`;
-      ctx.fillStyle = st.plaqueTextColor;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(st.shortLabel, sx, py + 0.5);
-    } else {
-      if (st.id === 'mansion') drawMansionVector(ctx, sx, bottomY, drawScale, now);
-      else if (st.id === 'stele') drawSteleVector(ctx, sx, bottomY, drawScale, now);
-      else if (st.id === 'relic') drawRelicAltarVector(ctx, sx, bottomY, drawScale);
-      else if (st.id === 'dojo') drawDojoVector(ctx, sx, bottomY, drawScale);
-    }
-
-    if (isFront) {
-      const badgeLabel = `${st.title} · 点击进入`;
-      fillRoundRect(ctx, sx - 58, bottomY - 2, 116, 17, 8.5, 'rgba(24, 12, 6, 0.9)', st.accentColor, 1);
-      drawOutlineText(ctx, badgeLabel, sx, bottomY + 6.5, { size: 9.5, color: '#fde047' });
-    }
-
-    ctx.restore();
-
-    if (depth > -0.15) {
-      const hitW = st.width * scale * 0.82;
-      const hitH = st.width * scale * 0.85;
-      addHitBox(hits, hitId, sx - hitW / 2, bottomY - hitH, hitW, hitH, () => {
-        if (depth < 0.85) {
-          app.rotateStationToFront(st.baseAngle);
-          return;
-        }
-        if (st.id === 'mansion') app.setHomeModal('mansion');
-        else if (st.id === 'stele') app.setHomeModal('stele');
-        else if (st.id === 'relic') app.navigate('treasure', { treasureSubTab: 'snatch' });
-        else if (st.id === 'dojo') app.navigate('treasure', { treasureSubTab: 'arena' });
-      });
-    }
-  });
-
-  // Center Stone Disc Village Seal ("火")
-  const sealCy = stageBot - 92;
-  const sealPressed = app.pressedHitId === 'plaza_village_seal';
-  const sealBaseImg = surface.loadImage(BUILDING_ASSETS.villageSealBase);
-  ctx.save();
-  ctx.translate(W / 2, sealCy);
-  if (sealPressed) ctx.scale(0.91, 0.91);
-  if (sealBaseImg) {
-    ctx.drawImage(sealBaseImg, -48, -38, 96, 76);
-    const palMap: Record<string, { top: string; stroke: string }> = {
-      火: { top: '#fef08a', stroke: '#450a0a' },
-      风: { top: '#ecfccb', stroke: '#052e16' },
-      雷: { top: '#fef9c3', stroke: '#422006' },
-      水: { top: '#e0f2fe', stroke: '#082f49' },
-      土: { top: '#fef3c7', stroke: '#451a03' },
-    };
-    const kanji = village?.kanji ?? '火';
-    const pal = palMap[kanji] ?? palMap['火'];
-    drawOutlineText(ctx, kanji, 0, 1, {
-      size: 38,
-      color: pal.top,
-      strokeColor: pal.stroke,
-      lineWidth: 5,
-    });
-  } else {
-    drawVillageSealVector(ctx, 0, 0, village?.kanji ?? '火', village?.color);
-  }
-  drawOutlineText(ctx, '忍村 · 国战', 0, 36, { size: 10.5, color: '#fde047' });
-  ctx.restore();
-  addHitBox(hits, 'plaza_village_seal', W / 2 - 46, sealCy - 34, 92, 76, () => app.navigate('war'));
+  addHitBox(hits, 'right_claim', W - 50, stageY + 106, 46, 48, () => app.navigate('bag'));
 
   // Expanding Golden Tap Ripple Feedback
   if (app.tapEffect) {
@@ -584,15 +595,18 @@ export function renderHomeScreen(
     }
   }
 
-  // 4. Horizontal 8-Icon Sub-Feature Strip (44px)
-  const stripY = stageBot - 44;
+  // 4. Horizontal 8-Icon Sub-Feature Strip (46px)
+  const stripY = stageBot - 46;
   const sGrad = ctx.createLinearGradient(0, stripY, 0, stageBot);
-  sGrad.addColorStop(0, 'rgba(44, 24, 12, 0.9)');
-  sGrad.addColorStop(1, 'rgba(20, 10, 5, 0.96)');
+  sGrad.addColorStop(0, 'rgba(36, 20, 10, 0.86)');
+  sGrad.addColorStop(1, 'rgba(16, 8, 4, 0.94)');
   ctx.fillStyle = sGrad;
-  ctx.fillRect(0, stripY, W, 44);
-  ctx.fillStyle = '#c09349';
+  ctx.fillRect(0, stripY, W, 46);
+  ctx.fillStyle = 'rgba(192, 147, 73, 0.6)';
   ctx.fillRect(0, stripY, W, 1.5);
+
+  drawOutlineText(ctx, '‹', 7, stripY + 23, { size: 15, color: '#fde047' });
+  drawOutlineText(ctx, '›', W - 7, stripY + 23, { size: 15, color: '#fde047' });
 
   const subItemW = (W - 24) / 8;
   SUB_STRIP_ITEMS.forEach((item, idx) => {
@@ -601,17 +615,17 @@ export function renderHomeScreen(
     const pressed = app.pressedHitId === hitId;
     const subImg = surface.loadImage(SUB_STRIP_ASSETS[item.key]);
     ctx.save();
-    ctx.translate(ix, stripY + 15);
+    ctx.translate(ix, stripY + 16);
     if (pressed) ctx.scale(0.9, 0.9);
     if (subImg) {
-      ctx.drawImage(subImg, -12, -12, 24, 24);
+      ctx.drawImage(subImg, -13.5, -13.5, 27, 27);
     } else {
       fillRoundRect(ctx, -10, -10, 20, 20, 6, item.color, '#fef08a', 1);
       drawOutlineText(ctx, item.label[0], 0, 0.5, { size: 10.5 });
     }
     ctx.restore();
-    drawOutlineText(ctx, item.label, ix, stripY + 34, { size: 9.5 });
-    addHitBox(hits, hitId, 12 + idx * subItemW, stripY, subItemW, 44, () => {
+    drawOutlineText(ctx, item.label, ix, stripY + 36, { size: 9.8 });
+    addHitBox(hits, hitId, 12 + idx * subItemW, stripY, subItemW, 46, () => {
       if (item.key === 'ninshu') app.setHomeModal('codex');
       else if (item.key === 'intel') app.setHomeModal('feed');
       else if (item.key === 'soul') app.navigate('bag');
@@ -657,18 +671,22 @@ function drawSkyIconBox(
   const pressed = pressedHitId === opts.id;
   const cx = opts.x + opts.w / 2;
   const cy = opts.y + opts.h / 2;
-  const img = surface.loadImage(opts.asset);
+  const img = opts.asset ? surface.loadImage(opts.asset) : null;
 
   ctx.save();
   ctx.translate(cx, cy);
   if (pressed) ctx.scale(0.91, 0.91);
+  if (opts.id === 'sky_exp') {
+    fillRoundRect(ctx, -opts.w / 2, -opts.h / 2, opts.w, opts.h, 8, '#6b21a8', '#facc15', 1.8);
+  }
   if (img) {
-    ctx.drawImage(img, -opts.w / 2, -opts.h / 2, opts.w, opts.h);
+    const drawS = opts.id === 'sky_exp' ? opts.w - 8 : opts.w;
+    ctx.drawImage(img, -drawS / 2, -drawS / 2, drawS, drawS);
     if (opts.overlayText) {
       if (opts.overlayText === '榜') {
-        drawOutlineText(ctx, '榜', 0, 2, { size: 13, color: '#1e3a8a', strokeColor: '#ffffff', lineWidth: 2 });
+        drawOutlineText(ctx, '榜', 0, 2, { size: 14, color: '#1e3a8a', strokeColor: '#ffffff', lineWidth: 2 });
       } else if (opts.overlayText === 'EXP') {
-        drawOutlineText(ctx, 'EXP', 6, -9, { size: 8.5, color: '#fde047' });
+        drawOutlineText(ctx, 'EXP', -6, -11, { size: 9, color: '#ffffff' });
       } else {
         drawOutlineText(ctx, opts.overlayText, 0, opts.h / 2 - 5, { size: 9.5, color: '#fde047' });
       }
@@ -683,15 +701,15 @@ function drawSkyIconBox(
   ctx.restore();
 
   if (opts.label) {
-    drawOutlineText(ctx, opts.label, cx, opts.y + opts.h + 7, {
-      size: 9.5,
-      color: '#ffffff',
+    drawOutlineText(ctx, opts.label, cx, opts.y + opts.h - 2, {
+      size: 10,
+      color: opts.id === 'right_7day' ? '#ffffff' : '#ffbe3b',
     });
   }
   if (opts.badge) {
     drawRedDot(ctx, opts.x + opts.w - 3, opts.y + 3);
   }
-  addHitBox(hits, opts.id, opts.x - 2, opts.y - 2, opts.w + 4, opts.h + (opts.label ? 14 : 4), opts.onTap);
+  addHitBox(hits, opts.id, opts.x - 2, opts.y - 2, opts.w + 4, opts.h + (opts.label ? 8 : 4), opts.onTap);
 }
 
 function handleDailyCheckIn(app: DouyinAppContext) {

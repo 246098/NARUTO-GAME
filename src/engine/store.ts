@@ -7,6 +7,14 @@ export function createInitialGameState(): GameState {
   const now = Date.now();
   const starterNinjas: NinjaInstance[] = [
     {
+      uid: 'nj_starter_cherry',
+      templateId: 'cherry_fist',
+      level: 8,
+      exp: 0,
+      reincarnation: 0,
+      equips: {},
+    },
+    {
       uid: 'nj_starter_fox',
       templateId: 'flame_fox',
       level: 8,
@@ -15,25 +23,25 @@ export function createInitialGameState(): GameState {
       equips: { scroll: 'eq_starter_scroll' },
     },
     {
-      uid: 'nj_starter_cherry',
-      templateId: 'cherry_fist',
-      level: 6,
-      exp: 0,
-      reincarnation: 0,
-      equips: {},
-    },
-    {
-      uid: 'nj_starter_genin',
-      templateId: 'leaf_flame_genin',
-      level: 6,
+      uid: 'nj_starter_flash',
+      templateId: 'golden_flash',
+      level: 7,
       exp: 0,
       reincarnation: 0,
       equips: { weapon: 'eq_starter_kunai' },
     },
     {
-      uid: 'nj_starter_fan',
-      templateId: 'sand_wind_fan',
-      level: 5,
+      uid: 'nj_starter_moon',
+      templateId: 'crimson_moon',
+      level: 7,
+      exp: 0,
+      reincarnation: 0,
+      equips: {},
+    },
+    {
+      uid: 'nj_starter_sage',
+      templateId: 'toad_sage',
+      level: 6,
       exp: 0,
       reincarnation: 0,
       equips: {},
@@ -59,7 +67,7 @@ export function createInitialGameState(): GameState {
     peaceShieldCount: 2,
     recruitTokens: 2,
     ninjas: starterNinjas,
-    lineup: ['nj_starter_fox', 'nj_starter_cherry', 'nj_starter_genin', 'nj_starter_fan', null, null],
+    lineup: ['nj_starter_cherry', 'nj_starter_fox', 'nj_starter_flash', 'nj_starter_moon', 'nj_starter_sage', null],
     equipments: [
       { uid: 'eq_starter_kunai', templateId: 'eq_weapon_steel_kunai', level: 5 },
       { uid: 'eq_starter_scroll', templateId: 'eq_scroll_chakra', level: 5 },
@@ -109,7 +117,7 @@ export function createInitialGameState(): GameState {
       },
     ],
     raidLogs: [],
-    codexUnlocked: ['flame_fox', 'cherry_fist', 'leaf_flame_genin', 'sand_wind_fan'],
+    codexUnlocked: ['cherry_fist', 'flame_fox', 'golden_flash', 'crimson_moon', 'toad_sage'],
     muted: false,
   };
 }

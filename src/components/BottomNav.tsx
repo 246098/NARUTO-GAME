@@ -45,13 +45,11 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
           <button
             key={item.id}
             onClick={() => onChange(item.id)}
-            className="home-pressable"
+            className={`home-pressable ${isActive ? 'dock-active-slot' : ''}`}
             style={{
               position: 'relative',
-              background: isActive
-                ? 'radial-gradient(circle at 50% 42%, rgba(163, 230, 53, 0.32) 0%, rgba(20, 83, 45, 0.72) 72%, rgba(15, 23, 42, 0.85) 100%)'
-                : 'transparent',
-              border: isActive ? '1.5px solid #d4b872' : '1.5px solid transparent',
+              background: 'transparent',
+              border: '1.5px solid transparent',
               borderRadius: 9,
               padding: '2px 2px 3px',
               display: 'flex',
@@ -60,19 +58,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
               justifyContent: 'center',
               gap: 0,
               cursor: 'pointer',
-              boxShadow: isActive
-                ? '0 0 10px rgba(250, 204, 21, 0.25), inset 0 1px 0 rgba(254, 240, 138, 0.45)'
-                : 'none',
             }}
           >
-            <Icon size={34} />
+            <Icon size={37} />
             <span
-              className={isActive ? 'outline-gold' : 'outline-white'}
+              className="outline-gold"
               style={{
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: 900,
                 lineHeight: 1.05,
-                marginTop: -2,
+                marginTop: -4,
               }}
             >
               {item.label}

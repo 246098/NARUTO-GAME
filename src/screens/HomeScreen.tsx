@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Rocket, RotateCcw, ShieldCheck, Sparkles, CalendarCheck, Tv, Trophy, Award } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Rocket, RotateCcw, ShieldCheck, Sparkles, CalendarCheck, Tv, Trophy, Award, Volume2, VolumeX } from 'lucide-react';
 import { NINJAS, NINJA_MAP } from '../data/ninjas';
 import { WAR_VILLAGES } from '../data/nationalWar';
 import { GameState, NinjaInstance } from '../data/types';
@@ -23,15 +23,19 @@ import {
   FloatSuperNinjaIcon,
   FloatTradeIcon,
   FloatWheelIcon,
-  HomeBoundarySteleSvg,
-  HomeDojoSvg,
+  HomeLeftEdgeMonument,
   HomeMansionSvg,
-  HomeRelicAltarSvg,
+  HomeRightEdgeArena,
   PlazaVillageSealSvg,
+  PortalArenaIcon,
+  PortalOrgIcon,
+  PortalStageIcon,
+  PortalTreasureIcon,
+  PortalWarIcon,
   SubStripIcon,
   SubStripKey,
 } from '../components/ClassicHomeIcons';
-import { SCENE_ASSETS, STATION_META, StationId, StationMeta } from '../data/homeAssets';
+import { SCENE_ASSETS } from '../data/homeAssets';
 import { sound } from '../engine/sound';
 import { DanIcon, PeaceShieldIcon, PillIcon, RecruitTokenIcon } from '../components/GameIcons';
 
@@ -62,13 +66,6 @@ const SUB_STRIP_ITEMS: Array<{ key: SubStripKey; label: string }> = [
   { key: 'reincarnate', label: '转生' },
 ];
 
-const STATION_MOOD_GLAZE: Record<StationId, string> = {
-  mansion: 'radial-gradient(circle at 50% 44%, rgba(56, 189, 248, 0.16) 0%, rgba(16, 185, 129, 0.08) 45%, transparent 74%)',
-  stele: 'radial-gradient(circle at 50% 44%, rgba(251, 191, 36, 0.24) 0%, rgba(245, 158, 11, 0.1) 46%, transparent 76%)',
-  relic: 'radial-gradient(circle at 50% 44%, rgba(168, 85, 247, 0.22) 0%, rgba(16, 185, 129, 0.1) 48%, transparent 76%)',
-  dojo: 'radial-gradient(circle at 50% 44%, rgba(56, 189, 248, 0.24) 0%, rgba(30, 64, 175, 0.1) 48%, transparent 76%)',
-};
-
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   state,
   setState,
@@ -79,135 +76,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [scrollOffset, setScrollOffset] = useState<0 | 1>(0);
   const [modal, setModal] = useState<HomeModal>(null);
   const [brokenCardImgs, setBrokenCardImgs] = useState<Record<string, boolean>>({});
-  const [ringAngle, setRingAngle] = useState<number>(0);
-  const [isDraggingRing, setIsDraggingRing] = useState(false);
-  const [activeTapFx, setActiveTapFx] = useState<{
-    id: string;
-    key: number;
-    mode: 'press' | 'activate';
-  } | null>(null);
   const [tapRipple, setTapRipple] = useState<{ x: number; y: number; key: number } | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const tapTimerRef = useRef<number | null>(null);
   const rippleTimerRef = useRef<number | null>(null);
-  const ringAngleRef = useRef<number>(0);
-  const animFrameRef = useRef<number | null>(null);
-  const dragRef = useRef<{
-    active: boolean;
-    startX: number;
-    startAngle: number;
-    lastDeltaX: number;
-    moved: boolean;
-  }>({
-    active: false,
-    startX: 0,
-    startAngle: 0,
-    lastDeltaX: 0,
-    moved: false,
-  });
 
-  const animateRingTo = (targetDeg: number) => {
-    if (animFrameRef.current) {
-      cancelAnimationFrame(animFrameRef.current);
-      animFrameRef.current = null;
-    }
-    const startDeg = ringAngleRef.current;
-    const diff = targetDeg - startDeg;
-    if (Math.abs(diff) < 0.25) {
-      ringAngleRef.current = targetDeg;
-      setRingAngle(targetDeg);
-      return;
-    }
-    const duration = 340;
-    const startTime = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const val = startDeg + diff * eased;
-      ringAngleRef.current = val;
-      setRingAngle(val);
-      if (t < 1) {
-        animFrameRef.current = requestAnimationFrame(tick);
-      } else {
-        animFrameRef.current = null;
-      }
-    };
-    animFrameRef.current = requestAnimationFrame(tick);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
-      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
-      if (rippleTimerRef.current) window.clearTimeout(rippleTimerRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!isDraggingRing) return;
-    const onMove = (ev: PointerEvent) => {
-      if (!dragRef.current.active) return;
-      const dx = ev.clientX - dragRef.current.startX;
-      dragRef.current.lastDeltaX = dx;
-      if (Math.abs(dx) > 6) {
-        dragRef.current.moved = true;
-      }
-      const next = dragRef.current.startAngle + dx * 0.55;
-      ringAngleRef.current = next;
-      setRingAngle(next);
-    };
-    const onEnd = () => {
-      if (!dragRef.current.active) return;
-      dragRef.current.active = false;
-      setIsDraggingRing(false);
-      const dx = dragRef.current.lastDeltaX;
-      const current = ringAngleRef.current;
-      const flickBias = Math.abs(dx) >= 28 ? (dx > 0 ? 32 : -32) : 0;
-      const snapped = Math.round((current + flickBias) / 90) * 90;
-      animateRingTo(snapped);
-      window.setTimeout(() => {
-        dragRef.current.moved = false;
-      }, 60);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onEnd);
-    window.addEventListener('pointercancel', onEnd);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onEnd);
-      window.removeEventListener('pointercancel', onEnd);
-    };
-  }, [isDraggingRing]);
-
-  const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    if (animFrameRef.current) {
-      cancelAnimationFrame(animFrameRef.current);
-      animFrameRef.current = null;
-    }
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startAngle: ringAngleRef.current,
-      lastDeltaX: 0,
-      moved: false,
-    };
-    setIsDraggingRing(true);
-  };
-
-  const rotateStationToFront = (baseAngle: number) => {
-    const current = ringAngleRef.current;
-    const rawOffset = (((-baseAngle - current) % 360) + 540) % 360 - 180;
-    animateRingTo(current + rawOffset);
-  };
-
-  const spawnStageRipple = (e?: React.MouseEvent<HTMLElement>, fallbackCenter?: { x: number; y: number }) => {
+  const spawnStageRipple = (e?: React.MouseEvent<HTMLElement>) => {
     const stageEl = stageRef.current;
     if (!stageEl) return;
     const sRect = stageEl.getBoundingClientRect();
-    let rx = fallbackCenter?.x ?? sRect.width / 2;
-    let ry = fallbackCenter?.y ?? sRect.height * 0.52;
+    let rx = sRect.width / 2;
+    let ry = sRect.height * 0.56;
     if (e && e.clientX > 0 && e.clientY > 0) {
       rx = e.clientX - sRect.left;
       ry = e.clientY - sRect.top;
@@ -220,38 +99,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setTapRipple({ x: rx, y: ry, key });
     if (rippleTimerRef.current) window.clearTimeout(rippleTimerRef.current);
     rippleTimerRef.current = window.setTimeout(() => setTapRipple(null), 430);
-  };
-
-  const triggerStationTapFx = (id: string, mode: 'press' | 'activate', onDone?: () => void) => {
-    const key = Date.now() + Math.random();
-    setActiveTapFx({ id, key, mode });
-    if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
-    tapTimerRef.current = window.setTimeout(() => {
-      setActiveTapFx(null);
-      onDone?.();
-    }, mode === 'activate' ? 140 : 180);
-  };
-
-  const handleStationClick = (
-    station: StationMeta,
-    depth: number,
-    e: React.MouseEvent<HTMLButtonElement>
-  ) => {
-    sound.playTap();
-    spawnStageRipple(e);
-
-    if (depth < 0.85) {
-      triggerStationTapFx(station.id, 'press');
-      rotateStationToFront(station.baseAngle);
-      return;
-    }
-
-    triggerStationTapFx(station.id, 'activate', () => {
-      if (station.id === 'mansion') setModal('mansion');
-      else if (station.id === 'stele') setModal('stele');
-      else if (station.id === 'relic') onNavigate('treasure', { treasureSubTab: 'snatch' });
-      else if (station.id === 'dojo') onNavigate('treasure', { treasureSubTab: 'arena' });
-    });
   };
 
   const today = getTodayKey();
@@ -367,6 +214,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     onToast(`成功合成【${NINJA_MAP[templateId]?.name ?? templateId}】！`);
   };
 
+  const handleToggleMute = () => {
+    setState((prev) => ({ ...prev, muted: !prev.muted }));
+  };
+
   const visibleSlots = [0, 1, 2, 3, 4].map((offset) => {
     const realIdx = offset + scrollOffset;
     const uid = state.lineup[realIdx] ?? null;
@@ -375,61 +226,65 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return { realIdx, ninja, tpl };
   });
 
-  const ringRad = (ringAngle * Math.PI) / 180;
-  const parallax = Math.sin(ringRad) * 28 + Math.cos(ringRad) * 14;
-  const activeStation = STATION_META.reduce((best, st) => {
-    const d = Math.cos(((st.baseAngle + ringAngle) * Math.PI) / 180);
-    const bestD = Math.cos(((best.baseAngle + ringAngle) * Math.PI) / 180);
-    return d > bestD ? st : best;
-  }, STATION_META[0]);
-  const activeStationId = activeStation.id;
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      {/* 1. Combat Stat Ribbon */}
+      {/* 1. Unified Parchment Combat Stat Ribbon (3 dark recessed pills) */}
       <div
         style={{
-          height: 22,
+          height: 24,
           flexShrink: 0,
-          background: 'linear-gradient(180deg, #52331b 0%, #311c0d 100%)',
-          borderBottom: '1.5px solid #966c33',
+          background: 'linear-gradient(180deg, #cda97b 0%, #be9667 100%)',
+          borderBottom: '2px solid #2b3f16',
           padding: '0 8px',
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-around',
+          justifyContent: 'space-between',
           gap: 6,
-          boxShadow: 'inset 0 1px 0 rgba(254, 240, 138, 0.2)',
         }}
       >
-        <div style={statRibbonItemStyle}>
-          <ClassicSwordStatIcon size={15} />
-          <span className="outline-white" style={statRibbonTextStyle}>
-            {Math.round(teamAtk * 0.96).toLocaleString()}-{Math.round(teamAtk * 1.04).toLocaleString()}
-          </span>
+        <div style={statPillWrapStyle}>
+          <div style={statPillIconWrapStyle}>
+            <ClassicSwordStatIcon size={17} />
+          </div>
+          <div style={statPillBoxStyle}>
+            <span className="outline-white" style={statRibbonTextStyle}>
+              {Math.round(teamAtk * 0.96).toLocaleString()}-{Math.round(teamAtk * 1.04).toLocaleString()}
+            </span>
+          </div>
         </div>
-        <div style={statRibbonItemStyle}>
-          <ClassicShieldStatIcon size={15} />
-          <span className="outline-white" style={statRibbonTextStyle}>
-            {Math.round(teamDef * 0.96).toLocaleString()}-{Math.round(teamDef * 1.04).toLocaleString()}
-          </span>
+
+        <div style={statPillWrapStyle}>
+          <div style={statPillIconWrapStyle}>
+            <ClassicShieldStatIcon size={17} />
+          </div>
+          <div style={statPillBoxStyle}>
+            <span className="outline-white" style={statRibbonTextStyle}>
+              {Math.round(teamDef * 0.96).toLocaleString()}-{Math.round(teamDef * 1.04).toLocaleString()}
+            </span>
+          </div>
         </div>
-        <div style={statRibbonItemStyle}>
-          <ClassicMedalStatIcon size={15} />
-          <span className="outline-gold" style={statRibbonTextStyle}>
-            战力 {teamPower.toLocaleString()}
-          </span>
+
+        <div style={{ ...statPillWrapStyle, flex: 0.72 }}>
+          <div style={statPillIconWrapStyle}>
+            <ClassicMedalStatIcon size={17} />
+          </div>
+          <div style={statPillBoxStyle}>
+            <span className="outline-white" style={statRibbonTextStyle}>
+              {teamPower.toLocaleString()}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* 2. Horizontal 5-Slot Ninja Lineup Scroll */}
+      {/* 2. Horizontal 5-Slot Ninja Lineup Bamboo Scroll */}
       <div
         style={{
           flexShrink: 0,
           display: 'flex',
           alignItems: 'stretch',
-          background: 'linear-gradient(180deg, #4b6e24 0%, #2b4513 100%)',
-          borderBottom: '2.5px solid #2b180a',
-          padding: '3px 0',
+          background: 'linear-gradient(180deg, #324a18 0%, #1c2c0c 100%)',
+          borderBottom: '2.5px solid #1e160c',
+          padding: '2px 0',
           boxShadow: '0 3px 10px rgba(0,0,0,0.45)',
           zIndex: 12,
         }}
@@ -438,15 +293,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div
           style={{
+            position: 'relative',
             flex: 1,
             minWidth: 0,
-            background: 'linear-gradient(180deg, #f3e4bf 0%, #dfc38d 100%)',
-            borderTop: '1.5px solid #6b4220',
-            borderBottom: '1.5px solid #6b4220',
-            padding: '3px 2px',
+            background: 'linear-gradient(180deg, #f8edd5 0%, #e7d1a3 100%)',
+            borderTop: '2px solid #2b2312',
+            borderBottom: '2px solid #2b2312',
+            padding: '4px 12px',
             display: 'flex',
             alignItems: 'center',
-            gap: 2,
           }}
         >
           <button
@@ -455,7 +310,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="home-pressable"
             style={{
               ...scrollChevronBtnStyle,
-              opacity: scrollOffset === 0 ? 0.45 : 1,
+              left: -3,
+              opacity: scrollOffset === 0 ? 0.55 : 1,
             }}
           >
             ‹
@@ -467,12 +323,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               minWidth: 0,
               display: 'grid',
               gridTemplateColumns: 'repeat(5, 1fr)',
-              gap: 3,
+              gap: 4,
             }}
           >
             {visibleSlots.map(({ realIdx, ninja, tpl }) => {
-              const borderColor =
-                tpl?.rarity === 5 ? '#f59e0b' : tpl?.rarity === 4 ? '#a855f7' : '#38bdf8';
               const showFallback = !tpl || brokenCardImgs[tpl.id];
               return (
                 <button
@@ -481,14 +335,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   className="home-pressable"
                   style={{
                     position: 'relative',
-                    height: 68,
+                    height: 75,
                     padding: 0,
-                    borderRadius: 5,
+                    borderRadius: 4,
                     overflow: 'hidden',
                     background: tpl ? '#181124' : 'linear-gradient(180deg, #d7b881, #b89154)',
-                    border: tpl ? `2px solid ${borderColor}` : '1.5px dashed #785027',
+                    border: tpl ? '2px solid #59160d' : '1.5px dashed #785027',
                     boxShadow: tpl
-                      ? 'inset 0 0 0 1px rgba(254,240,138,0.65), 0 2px 5px rgba(0,0,0,0.45)'
+                      ? 'inset 0 0 0 1.5px #e6a844, 0 2px 5px rgba(0,0,0,0.45)'
                       : 'inset 0 2px 5px rgba(67,38,16,0.35)',
                     display: 'flex',
                     alignItems: 'center',
@@ -508,6 +362,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             width: '100%',
                             height: '100%',
                             objectFit: 'cover',
+                            objectPosition: '50% 20%',
+                            transform: 'scale(1.26)',
+                            transformOrigin: '50% 22%',
                             display: 'block',
                           }}
                         />
@@ -524,7 +381,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           position: 'absolute',
                           top: 0,
                           right: 2,
-                          fontSize: ninja.reincarnation > 0 ? 14 : 11,
+                          fontSize: ninja.reincarnation > 0 ? 14 : 11.5,
                           fontWeight: 900,
                           lineHeight: 1.05,
                         }}
@@ -539,14 +396,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           left: 0,
                           right: 0,
                           bottom: 0,
-                          background: 'linear-gradient(180deg, transparent, rgba(12,6,4,0.85))',
-                          padding: '6px 3px 1px',
+                          background: 'linear-gradient(180deg, transparent, rgba(12,6,4,0.88))',
+                          padding: '7px 3px 1px',
                           textAlign: 'left',
                         }}
                       >
                         <span
                           className="outline-lv"
-                          style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1 }}
+                          style={{ fontSize: 11, fontWeight: 900, lineHeight: 1 }}
                         >
                           Lv:{ninja.level}
                         </span>
@@ -571,7 +428,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="home-pressable"
             style={{
               ...scrollChevronBtnStyle,
-              opacity: scrollOffset === 1 ? 0.45 : 1,
+              right: -3,
+              opacity: scrollOffset === 1 ? 0.55 : 1,
             }}
           >
             ›
@@ -581,27 +439,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="scroll-roller-right" />
       </div>
 
-      {/* 3. Full-Bleed Modular Layered Village Stage (360° Orbital Turntable) */}
+      {/* 3. Full-Bleed Classic Village Stage (1:1 Static Scenic Composition) */}
       <div
         ref={stageRef}
-        onPointerDown={handleStagePointerDown}
-        onClickCapture={(e) => {
-          if (dragRef.current.moved) {
-            e.stopPropagation();
-            e.preventDefault();
-          }
-        }}
         style={{
           position: 'relative',
           flex: 1,
           minHeight: 0,
           overflow: 'hidden',
-          touchAction: 'pan-y',
-          cursor: isDraggingRing ? 'grabbing' : 'grab',
-          background: 'linear-gradient(180deg, #0c9be8 0%, #34b3f7 38%, #87d6fb 60%, #5b3e24 100%)',
+          background: 'linear-gradient(180deg, #0091eb 0%, #24aeff 34%, #82d7ff 56%, #4c3b2e 64%)',
         }}
       >
-        {/* Layer 0: Panoramic Sunlit Sky Backdrop */}
+        {/* Layer 0: Clean Azure Sky & Soft White Cloud Horizon */}
         <img
           src={SCENE_ASSETS.sky}
           alt=""
@@ -611,17 +460,30 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             position: 'absolute',
             left: '50%',
             top: 0,
-            width: '136%',
-            height: '76%',
+            width: '115%',
+            height: '58%',
             objectFit: 'cover',
-            transform: `translateX(calc(-50% + ${(parallax * 0.42).toFixed(1)}px))`,
+            objectPosition: '50% 60%',
+            transform: 'translateX(-50%)',
+            opacity: 0.72,
             pointerEvents: 'none',
             userSelect: 'none',
             zIndex: 0,
           }}
         />
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(180deg, rgba(0, 145, 235, 0.55) 0%, rgba(28, 173, 255, 0.15) 30%, transparent 56%)',
+            pointerEvents: 'none',
+            zIndex: 0,
+          }}
+        />
 
-        {/* Layer 1: Far Carved Cliff Monuments & Pine Ridges */}
+        {/* Layer 1: Hokage Rock Monument Faces Centered in Sky Gap */}
         <img
           src={SCENE_ASSETS.farMountains}
           alt=""
@@ -630,17 +492,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           style={{
             position: 'absolute',
             left: '50%',
-            bottom: 168,
-            width: '132%',
+            bottom: '34%',
+            width: '122%',
             height: 'auto',
-            transform: `translateX(calc(-50% + ${(parallax * 0.85).toFixed(1)}px))`,
+            transform: 'translateX(-50%)',
+            filter: 'saturate(0.88) brightness(0.98)',
+            opacity: 0.92,
             pointerEvents: 'none',
             userSelect: 'none',
             zIndex: 1,
           }}
         />
 
-        {/* Layer 2: Midground Village Rooftops & Sakura Framing */}
+        {/* Layer 2: Midground Village Rooftops & Cherry Blossoms Flanking Mansion */}
         <img
           src={SCENE_ASSETS.midVillage}
           alt=""
@@ -649,79 +513,311 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           style={{
             position: 'absolute',
             left: '50%',
-            bottom: 138,
-            width: '138%',
+            bottom: '30%',
+            width: '120%',
             height: 'auto',
-            transform: `translateX(calc(-50% + ${(parallax * 1.35).toFixed(1)}px))`,
+            transform: 'translateX(-50%)',
             pointerEvents: 'none',
             userSelect: 'none',
             zIndex: 2,
           }}
         />
 
-        {/* Atmospheric Station Mood Glaze */}
+        {/* Layer 3: Semicircular Dark-Stone Arena Plaza with Pale Sandstone Outer Curb */}
         <div
           aria-hidden
           style={{
             position: 'absolute',
-            inset: 0,
-            background: STATION_MOOD_GLAZE[activeStationId],
-            transition: 'background 0.35s ease',
-            pointerEvents: 'none',
-            zIndex: 2,
-          }}
-        />
-
-        {/* Layer 3: Stationary Underside Sandstone Bevel Rim + Perspective Rotating Stone Disc */}
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute',
-            left: '50%',
-            bottom: 16,
-            width: 386,
-            height: 178,
-            transform: 'translateX(-50%)',
-            borderRadius: '50%',
-            background: 'radial-gradient(ellipse at 50% 42%, #7c5634 62%, #4a2f18 86%, #241409 100%)',
-            boxShadow: '0 -4px 18px rgba(0,0,0,0.45), 0 8px 20px rgba(0,0,0,0.65)',
-            pointerEvents: 'none',
-            zIndex: 3,
-          }}
-        />
-        <div
-          aria-hidden
-          style={{
-            position: 'absolute',
-            left: '50%',
-            bottom: -82,
-            width: 384,
-            height: 384,
-            transform: 'translateX(-50%) scaleY(0.46)',
+            left: '-14%',
+            right: '-14%',
+            bottom: 0,
+            height: '44%',
+            borderRadius: '52% 52% 0 0 / 32% 32% 0 0',
+            background:
+              'radial-gradient(ellipse at 50% 62%, #6d5b4d 0%, #52443a 42%, #3a2f27 78%, #261e19 100%)',
+            borderTop: '5px solid #d5c7ab',
+            boxShadow: 'inset 0 6px 14px rgba(0,0,0,0.48), 0 -4px 12px rgba(0,0,0,0.35)',
+            overflow: 'hidden',
             pointerEvents: 'none',
             zIndex: 3,
           }}
         >
-          <img
-            src={SCENE_ASSETS.plazaDisc}
-            alt=""
-            draggable={false}
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'block',
-              userSelect: 'none',
-              transform: `rotate(${ringAngle.toFixed(2)}deg)`,
-            }}
-          />
+          {/* Concentric stone lane rings + traditional swirl lines + crimson magic circle */}
+          <svg
+            viewBox="0 0 500 240"
+            preserveAspectRatio="none"
+            style={{ width: '100%', height: '100%', display: 'block' }}
+          >
+            {/* Outer lane ring */}
+            <ellipse
+              cx="250"
+              cy="176"
+              rx="236"
+              ry="136"
+              fill="none"
+              stroke="#9a8976"
+              strokeOpacity="0.45"
+              strokeWidth="2.5"
+            />
+            <ellipse
+              cx="250"
+              cy="176"
+              rx="192"
+              ry="110"
+              fill="none"
+              stroke="#8c7a67"
+              strokeOpacity="0.4"
+              strokeWidth="1.8"
+            />
+            {/* Inner lane ring */}
+            <ellipse
+              cx="250"
+              cy="178"
+              rx="132"
+              ry="76"
+              fill="rgba(78, 56, 44, 0.35)"
+              stroke="#a4927f"
+              strokeOpacity="0.45"
+              strokeWidth="2"
+            />
+            {/* Crimson glowing magic circle around central crest */}
+            <ellipse
+              cx="250"
+              cy="182"
+              rx="114"
+              ry="65"
+              fill="rgba(185, 28, 28, 0.14)"
+              stroke="#ef4444"
+              strokeOpacity="0.62"
+              strokeWidth="2.5"
+              strokeDasharray="18 8 6 8"
+            />
+            <ellipse
+              cx="250"
+              cy="182"
+              rx="92"
+              ry="52"
+              fill="none"
+              stroke="#f87171"
+              strokeOpacity="0.5"
+              strokeWidth="1.8"
+            />
+            {/* Decorative white-stone corner cloud curls */}
+            <path
+              d="M112 162C122 154 136 156 138 164C140 172 130 176 124 170"
+              fill="none"
+              stroke="#dfd4c3"
+              strokeOpacity="0.45"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M388 162C378 154 364 156 362 164C360 172 370 176 376 170"
+              fill="none"
+              stroke="#dfd4c3"
+              strokeOpacity="0.45"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </svg>
         </div>
 
-        {/* Top Row Floating Activity Icons */}
+        {/* Mid-Foreground Left Cropped Stone Monument + Brazier */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            setModal('stele');
+          }}
+          aria-label="忍界碑"
+          className="portal-btn-textured"
+          style={{
+            position: 'absolute',
+            left: -8,
+            bottom: '22.5%',
+            zIndex: 4,
+          }}
+        >
+          <HomeLeftEdgeMonument />
+        </button>
+
+        {/* Mid-Foreground Right Cropped Martial Pavilion ("跨" / "武") */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            onNavigate('treasure', { treasureSubTab: 'arena' });
+          }}
+          aria-label="跨服演武馆"
+          className="portal-btn-textured"
+          style={{
+            position: 'absolute',
+            right: -6,
+            bottom: '23%',
+            zIndex: 4,
+          }}
+        >
+          <HomeRightEdgeArena />
+        </button>
+
+        {/* Center Background Mansion ("宅") with Blue Chakra Flame */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            setModal('mansion');
+          }}
+          aria-label="忍宅总览"
+          className="portal-btn-textured"
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: '32%',
+            transform: 'translateX(-50%)',
+            zIndex: 4,
+          }}
+        >
+          <HomeMansionSvg width={150} />
+        </button>
+
+        {/* ==================== Plaza 5 Portals + Center "火" Crest ==================== */}
+
+        {/* Upper Arc Left: 夺宝 */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            onNavigate('treasure', { treasureSubTab: 'snatch' });
+          }}
+          className="portal-btn-textured"
+          style={{
+            ...portalContainerStyle,
+            left: '27.5%',
+            bottom: '24%',
+            zIndex: 6,
+          }}
+        >
+          <PortalTreasureIcon size={58} />
+          <span className="portal-label-gold" style={{ fontSize: 16, lineHeight: 1, marginTop: -12 }}>
+            夺宝
+          </span>
+        </button>
+
+        {/* Upper Arc Center: 组织 */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            setModal('mansion');
+          }}
+          className="portal-btn-textured"
+          style={{
+            ...portalContainerStyle,
+            left: '50%',
+            bottom: '25.5%',
+            zIndex: 6,
+          }}
+        >
+          <PortalOrgIcon size={80} />
+          <span className="portal-label-org" style={{ fontSize: 19, lineHeight: 1, marginTop: -15 }}>
+            组织
+          </span>
+        </button>
+
+        {/* Upper Arc Right: 国战 */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            onNavigate('war');
+          }}
+          className="portal-btn-textured"
+          style={{
+            ...portalContainerStyle,
+            left: '72.5%',
+            bottom: '24%',
+            zIndex: 6,
+          }}
+        >
+          <PortalWarIcon size={58} />
+          <span className="portal-label-gold" style={{ fontSize: 16, lineHeight: 1, marginTop: -12 }}>
+            国战
+          </span>
+        </button>
+
+        {/* Lower Arc Left: 闯关 */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            onNavigate('campaign');
+          }}
+          className="portal-btn-textured"
+          style={{
+            ...portalContainerStyle,
+            left: '15%',
+            bottom: '13%',
+            zIndex: 6,
+          }}
+        >
+          <PortalStageIcon size={54} />
+          <span className="portal-label-gold" style={{ fontSize: 15, lineHeight: 1, marginTop: -11 }}>
+            闯关
+          </span>
+        </button>
+
+        {/* Lower Arc Center: Big Shinobi Village Crest ("火") */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            onNavigate('war');
+          }}
+          aria-label={village ? `${village.name}徽记` : '选择忍村'}
+          className="portal-btn-textured"
+          style={{
+            ...portalContainerStyle,
+            left: '50%',
+            bottom: '10%',
+            zIndex: 5,
+          }}
+        >
+          <PlazaVillageSealSvg
+            kanji={village?.kanji ?? '火'}
+            color={village?.color ?? '#ef4444'}
+            size={88}
+          />
+        </button>
+
+        {/* Lower Arc Right: 竞技 */}
+        <button
+          onClick={(e) => {
+            sound.playTap();
+            spawnStageRipple(e);
+            onNavigate('treasure', { treasureSubTab: 'arena' });
+          }}
+          className="portal-btn-textured"
+          style={{
+            ...portalContainerStyle,
+            left: '85%',
+            bottom: '13%',
+            zIndex: 6,
+          }}
+        >
+          <PortalArenaIcon size={54} />
+          <span className="portal-label-gold" style={{ fontSize: 15, lineHeight: 1, marginTop: -11 }}>
+            竞技
+          </span>
+        </button>
+
+        {/* ==================== Floating Sky Activity Icons ==================== */}
+
+        {/* Top Row: Left Rank Scroll "榜" + Right-Center 5 Activity Tiles */}
         <div
           style={{
             position: 'absolute',
             top: 4,
-            left: 5,
+            left: 6,
             right: 5,
             display: 'flex',
             alignItems: 'flex-start',
@@ -730,7 +826,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             pointerEvents: 'none',
           }}
         >
-          {/* Left: Rank Scroll "榜" */}
+          {/* Top-Left: Rank Scroll "榜" */}
           <button
             onClick={() => {
               sound.playTap();
@@ -739,10 +835,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             className="home-pressable"
             style={{ ...floatBtnStyle, pointerEvents: 'auto' }}
           >
-            <FloatRankIcon size={40} />
+            <FloatRankIcon size={46} />
           </button>
 
-          {/* Right-Center 5 Icons */}
+          {/* Top-Right 5 Icons: EXP, 每日奖励, 交易, 继承, 活动 */}
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 5, pointerEvents: 'auto' }}>
             <button
               onClick={() => {
@@ -752,12 +848,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="home-pressable"
               style={floatBtnStyle}
             >
-              <FloatExpIcon size={36} />
+              <FloatExpIcon size={43} />
             </button>
 
             <button onClick={handleCheckIn} className="home-pressable" style={floatBtnStyle}>
-              <FloatDailyIcon size={36} />
-              <span className="outline-white" style={floatLabelStyle}>
+              <FloatDailyIcon size={42} />
+              <span className="float-label-orange" style={{ fontSize: 10.5, lineHeight: 1, marginTop: -7 }}>
                 {checkedInToday ? '已领奖' : '每日奖励'}
               </span>
               {!checkedInToday && <span style={redDotStyle} />}
@@ -771,10 +867,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="home-pressable"
               style={floatBtnStyle}
             >
-              <FloatTradeIcon size={35} />
-              <span className="outline-white" style={floatLabelStyle}>
-                交易
-              </span>
+              <FloatTradeIcon size={43} />
             </button>
 
             <button
@@ -785,10 +878,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="home-pressable"
               style={floatBtnStyle}
             >
-              <FloatInheritIcon size={35} />
-              <span className="outline-white" style={floatLabelStyle}>
-                继承
-              </span>
+              <FloatInheritIcon size={43} />
             </button>
 
             <button
@@ -799,8 +889,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               className="home-pressable"
               style={floatBtnStyle}
             >
-              <FloatEventIcon size={38} />
-              <span className="outline-white" style={floatLabelStyle}>
+              <FloatEventIcon size={44} />
+              <span className="float-label-orange" style={{ fontSize: 11.5, lineHeight: 1, marginTop: -8 }}>
                 活动
               </span>
               <span style={redDotStyle} />
@@ -808,94 +898,69 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
-        {/* Compact 4-Landmark Switcher Strip ("宅 | 界碑 | 秘宝 | 武馆") */}
+        {/* Left Edge Vertical Column: Chest, 超忍, Wheel */}
         <div
           style={{
             position: 'absolute',
-            top: 52,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 7,
-          }}
-        >
-          <div className="station-pill-bar">
-            {STATION_META.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => {
-                  sound.playTap();
-                  rotateStationToFront(st.baseAngle);
-                }}
-                className={`station-pill ${activeStationId === st.id ? 'is-active' : ''}`}
-              >
-                {st.shortLabel}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Left Edge Vertical Column */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 52,
+            top: 58,
             left: 6,
             display: 'flex',
             flexDirection: 'column',
-            gap: 6,
+            gap: 8,
             zIndex: 7,
           }}
         >
           <button onClick={() => setModal('activity')} className="home-pressable" style={floatBtnStyle}>
-            <FloatChestIcon size={38} />
+            <FloatChestIcon size={44} />
             <span style={redDotStyle} />
           </button>
 
           <button onClick={() => setModal('codex')} className="home-pressable" style={floatBtnStyle}>
-            <FloatSuperNinjaIcon size={38} />
+            <FloatSuperNinjaIcon size={44} />
             <span style={redDotStyle} />
           </button>
 
           <button onClick={handleAdWelfare} className="home-pressable" style={floatBtnStyle}>
-            <FloatWheelIcon size={38} />
+            <FloatWheelIcon size={44} />
             <span style={redDotStyle} />
           </button>
         </div>
 
-        {/* Right Edge Vertical Column */}
+        {/* Right Edge Vertical Column: 七日目标 + Framed Captain "领取" */}
         <div
           style={{
             position: 'absolute',
-            top: 50,
+            top: 56,
             right: 6,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 6,
+            gap: 8,
             zIndex: 7,
           }}
         >
           <button onClick={() => setModal('sevenDay')} className="home-pressable" style={floatBtnStyle}>
-            <FloatSevenDayIcon size={36} />
-            <span className="outline-white" style={floatLabelStyle}>
+            <FloatSevenDayIcon size={42} />
+            <span className="outline-white" style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1, marginTop: -7 }}>
               七日目标
             </span>
           </button>
 
-          {/* Framed Captain Portrait + "领取" */}
+          {/* Framed Captain Portrait + inner bottom "领取" banner */}
           <button
             onClick={() => onNavigate('bag')}
             className="home-pressable"
-            style={{ ...floatBtnStyle, marginTop: 1 }}
+            style={{ ...floatBtnStyle, marginTop: 2 }}
           >
             <div
               style={{
-                width: 40,
-                height: 38,
+                position: 'relative',
+                width: 46,
+                height: 48,
                 borderRadius: 6,
                 overflow: 'hidden',
                 border: '2px solid #f59e0b',
+                outline: '1.5px solid #1e3a8a',
                 background: '#1e1b4b',
                 boxShadow: '0 2px 6px rgba(0,0,0,0.65)',
               }}
@@ -907,131 +972,39 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   onError={() =>
                     setBrokenCardImgs((prev) => ({ ...prev, [`claim_${captainTpl.id}`]: true }))
                   }
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    objectPosition: '50% 20%',
+                    transform: 'scale(1.26)',
+                    transformOrigin: '50% 22%',
+                    display: 'block',
+                  }}
                 />
               ) : (
                 <NinjaPortrait template={captainTpl} size="xs" />
               )}
-            </div>
-            <div
-              style={{
-                marginTop: -6,
-                background: 'linear-gradient(180deg, #dc2626, #7f1d1d)',
-                border: '1px solid #fbbf24',
-                borderRadius: 4,
-                padding: '0px 7px',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.6)',
-              }}
-            >
-              <span className="outline-white" style={{ fontSize: 10, fontWeight: 900 }}>
-                领取
-              </span>
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  background: 'linear-gradient(180deg, rgba(220,38,38,0.92), rgba(127,29,29,0.98))',
+                  borderTop: '1px solid #fbbf24',
+                  padding: '1px 0',
+                  textAlign: 'center',
+                }}
+              >
+                <span className="outline-gold" style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1 }}>
+                  领取
+                </span>
+              </div>
             </div>
             {totalFragmentsReady > 0 && <span style={redDotStyle} />}
           </button>
         </div>
-
-        {/* Left / Right Subtle Turntable Rotation Nudge Buttons */}
-        <button
-          onClick={() => {
-            sound.playTap();
-            animateRingTo(Math.round(ringAngleRef.current / 90) * 90 + 90);
-          }}
-          aria-label="向右旋转转盘"
-          className="home-pressable"
-          style={{ ...ringNudgeBtnStyle, left: 6, zIndex: 7 }}
-        >
-          ‹
-        </button>
-        <button
-          onClick={() => {
-            sound.playTap();
-            animateRingTo(Math.round(ringAngleRef.current / 90) * 90 - 90);
-          }}
-          aria-label="向左旋转转盘"
-          className="home-pressable"
-          style={{ ...ringNudgeBtnStyle, right: 6, zIndex: 7 }}
-        >
-          ›
-        </button>
-
-        {/* 360° Orbiting Ring Stations: Top-Center Crown + Left & Right Oval Flanks */}
-        {STATION_META.map((station) => {
-          const deg = station.baseAngle + ringAngle;
-          const rad = (deg * Math.PI) / 180;
-          const depth = Math.cos(rad);
-          const x = Math.sin(rad) * 130;
-          const bottom = 74 + depth * 78;
-          const scale = depth >= 0 ? 0.82 + depth * 0.2 : Math.max(0.55, 0.82 + depth * 0.4);
-          const opacity = depth >= -0.05 ? 1 : Math.max(0, 1 + (depth + 0.05) * 2.4);
-          const zIndex = Math.round(6 - depth * 1.2);
-          const isFront = depth >= 0.85;
-          const tapMode = activeTapFx?.id === station.id ? activeTapFx.mode : null;
-
-          if (opacity <= 0.01) return null;
-
-          return (
-            <div
-              key={station.id}
-              style={{
-                position: 'absolute',
-                left: `calc(50% + ${x.toFixed(1)}px)`,
-                bottom: Number(bottom.toFixed(1)),
-                transform: `translateX(-50%) scale(${scale.toFixed(3)})`,
-                transformOrigin: 'bottom center',
-                opacity: Number(opacity.toFixed(3)),
-                zIndex,
-                pointerEvents: depth > -0.15 ? 'auto' : 'none',
-                filter: isFront ? 'none' : 'brightness(0.92)',
-              }}
-            >
-              {isFront && (
-                <div
-                  className="station-front-aura"
-                  style={{
-                    background: `radial-gradient(ellipse at center, ${station.glowColor} 0%, transparent 72%)`,
-                  }}
-                />
-              )}
-
-              <button
-                onClick={(e) => handleStationClick(station, depth, e)}
-                aria-label={station.title}
-                className={`station-btn ${tapMode === 'press' ? 'is-pressed' : ''} ${
-                  tapMode === 'activate' ? 'is-activating' : ''
-                }`}
-              >
-                {station.id === 'mansion' && <HomeMansionSvg width={station.width} />}
-                {station.id === 'stele' && <HomeBoundarySteleSvg width={station.width} />}
-                {station.id === 'relic' && <HomeRelicAltarSvg width={station.width} />}
-                {station.id === 'dojo' && <HomeDojoSvg width={station.width} />}
-              </button>
-
-              {isFront && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: '50%',
-                    bottom: -6,
-                    transform: 'translateX(-50%)',
-                    padding: '1px 9px',
-                    borderRadius: 999,
-                    background: 'rgba(24, 12, 6, 0.9)',
-                    border: `1px solid ${station.accentColor}`,
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
-                    whiteSpace: 'nowrap',
-                    pointerEvents: 'none',
-                    zIndex: 8,
-                  }}
-                >
-                  <span className="outline-gold" style={{ fontSize: 10, fontWeight: 900 }}>
-                    {station.title} · 点击进入
-                  </span>
-                </div>
-              )}
-            </div>
-          );
-        })}
 
         {/* Expanding Golden Tap Ripple Feedback */}
         {tapRipple && (
@@ -1042,47 +1015,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         )}
 
-        {/* Center Stone Disc Emblem: Big Shinobi Village Crest ("火") */}
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            bottom: 54,
-            transform: 'translateX(-50%)',
-            zIndex: 5,
-          }}
-        >
-          <button
-            onClick={(e) => {
-              sound.playTap();
-              spawnStageRipple(e);
-              onNavigate('war');
-            }}
-            aria-label={village ? `${village.name}徽记` : '选择忍村'}
-            className="portal-btn-textured"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              padding: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-            }}
-          >
-            <PlazaVillageSealSvg
-              kanji={village?.kanji ?? '火'}
-              color={village?.color ?? '#ef4444'}
-              size={88}
-            />
-            <span
-              className="outline-gold"
-              style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1.05, marginTop: -6 }}
-            >
-              忍村 · 国战
-            </span>
-          </button>
-        </div>
-
         {/* 4. Horizontal 8-Icon Sub-Feature Strip */}
         <div
           style={{
@@ -1090,16 +1022,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             left: 0,
             right: 0,
             bottom: 0,
-            height: 44,
-            background: 'linear-gradient(180deg, rgba(44, 24, 12, 0.88) 0%, rgba(20, 10, 5, 0.94) 100%)',
-            borderTop: '1.5px solid #c09349',
+            height: 46,
+            background: 'linear-gradient(180deg, rgba(36, 20, 10, 0.84) 0%, rgba(16, 8, 4, 0.94) 100%)',
+            borderTop: '1.5px solid rgba(192, 147, 73, 0.6)',
             display: 'flex',
             alignItems: 'center',
             padding: '0 2px',
             zIndex: 8,
           }}
         >
-          <span className="outline-gold" style={{ fontSize: 14, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
+          <span className="outline-gold" style={{ fontSize: 15, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
             ‹
           </span>
           <div
@@ -1127,14 +1059,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   gap: 0,
                 }}
               >
-                <SubStripIcon kind={item.key} size={24} />
-                <span className="outline-white" style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1.05 }}>
+                <SubStripIcon kind={item.key} size={27} />
+                <span className="outline-white" style={{ fontSize: 9.8, fontWeight: 800, lineHeight: 1.05 }}>
                   {item.label}
                 </span>
               </button>
             ))}
           </div>
-          <span className="outline-gold" style={{ fontSize: 14, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
+          <span className="outline-gold" style={{ fontSize: 15, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
             ›
           </span>
         </div>
@@ -1347,13 +1279,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       )}
 
-      {/* Mansion Overview Modal ("宅") */}
+      {/* Mansion & Org Overview Modal ("宅" / "组织") */}
       {modal === 'mansion' && (
         <div className="modal-backdrop" onClick={() => setModal(null)}>
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div style={modalHeaderStyle}>
               <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍宅总览 · 统帅府</strong>
-              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button className="btn-ghost" onClick={handleToggleMute}>
+                  {state.muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                  {state.muted ? '已静音' : '音效开'}
+                </button>
+                <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+              </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               <div className="panel-card-gold" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1493,7 +1431,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div style={modalHeaderStyle}>
               <strong style={{ fontSize: 15, color: '#fef3c7' }}>忍术继承 · 存档与试玩通道</strong>
-              <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button className="btn-ghost" onClick={handleToggleMute}>
+                  {state.muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                  {state.muted ? '已静音' : '音效开'}
+                </button>
+                <button className="btn-ghost" onClick={() => setModal(null)}>关闭</button>
+              </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div className="panel-card" style={{ fontSize: 12, color: '#cbd5e1', lineHeight: 1.55 }}>
@@ -1522,11 +1466,34 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   );
 };
 
-const statRibbonItemStyle: React.CSSProperties = {
+const statPillWrapStyle: React.CSSProperties = {
+  flex: 1,
+  minWidth: 0,
   display: 'flex',
   alignItems: 'center',
-  gap: 3,
+};
+
+const statPillIconWrapStyle: React.CSSProperties = {
+  position: 'relative',
+  zIndex: 2,
+  marginRight: -7,
+  flexShrink: 0,
+  display: 'flex',
+  alignItems: 'center',
+};
+
+const statPillBoxStyle: React.CSSProperties = {
+  flex: 1,
   minWidth: 0,
+  height: 16,
+  background: 'linear-gradient(180deg, #4b2d18 0%, #2f1a0c 100%)',
+  border: '1px solid #8f6739',
+  borderRadius: 8,
+  padding: '0 6px 0 10px',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'flex-start',
+  boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.75)',
 };
 
 const statRibbonTextStyle: React.CSSProperties = {
@@ -1534,23 +1501,37 @@ const statRibbonTextStyle: React.CSSProperties = {
   fontWeight: 900,
   fontVariantNumeric: 'tabular-nums',
   whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
 };
 
 const scrollChevronBtnStyle: React.CSSProperties = {
+  position: 'absolute',
+  top: '50%',
+  transform: 'translateY(-50%)',
   width: 16,
   height: 54,
   padding: 0,
   background: 'transparent',
   border: 'none',
   color: '#dc2626',
-  fontSize: 22,
+  fontSize: 24,
   fontWeight: 900,
   lineHeight: 1,
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  flexShrink: 0,
-  textShadow: '0 1px 0 #fef08a, 0 2px 3px rgba(0,0,0,0.45)',
+  zIndex: 4,
+  textShadow: '-1px -1px 0 #fffbeb, 1px 1px 0 #fffbeb, 0 2px 4px rgba(0,0,0,0.65)',
+};
+
+const portalContainerStyle: React.CSSProperties = {
+  position: 'absolute',
+  transform: 'translateX(-50%)',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
 };
 
 const floatBtnStyle: React.CSSProperties = {
@@ -1562,14 +1543,6 @@ const floatBtnStyle: React.CSSProperties = {
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
-};
-
-const floatLabelStyle: React.CSSProperties = {
-  fontSize: 10.5,
-  fontWeight: 900,
-  lineHeight: 1.05,
-  marginTop: -2,
-  whiteSpace: 'nowrap',
 };
 
 const redDotStyle: React.CSSProperties = {
@@ -1599,32 +1572,12 @@ const modalRowStyle: React.CSSProperties = {
 };
 
 const statBoxStyle: React.CSSProperties = {
-  background: 'rgba(0,0,0,0.38)',
+  background: 'rgba(15, 23, 42, 0.55)',
   border: '1px solid rgba(255,255,255,0.08)',
-  borderRadius: 9,
-  padding: '7px 4px',
+  borderRadius: 10,
+  padding: '6px 4px',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
   gap: 2,
-};
-
-const ringNudgeBtnStyle: React.CSSProperties = {
-  position: 'absolute',
-  bottom: 186,
-  width: 22,
-  height: 28,
-  borderRadius: 12,
-  background: 'rgba(30, 16, 8, 0.56)',
-  border: '1px solid rgba(254, 240, 138, 0.5)',
-  color: '#fef08a',
-  fontSize: 18,
-  fontWeight: 900,
-  lineHeight: 1,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  zIndex: 6,
-  padding: 0,
-  boxShadow: '0 2px 6px rgba(0,0,0,0.45)',
 };

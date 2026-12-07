@@ -87,6 +87,7 @@ export function App() {
         {tab !== 'home' && <AmbientParticles />}
         <TopBar
           state={state}
+          isHome={tab === 'home'}
           onToggleMute={handleToggleMute}
           onOpenFeed={() => navigateTo('war')}
         />

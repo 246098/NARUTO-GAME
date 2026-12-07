@@ -139,7 +139,8 @@ export function drawCoverImage(
   x: number,
   y: number,
   w: number,
-  h: number
+  h: number,
+  faceCrop = false
 ) {
   const iw = img.width || img.naturalWidth || w;
   const ih = img.height || img.naturalHeight || h;
@@ -148,7 +149,7 @@ export function drawCoverImage(
   const sw = w / scale;
   const sh = h / scale;
   const sx = (iw - sw) / 2;
-  const sy = (ih - sh) / 2;
+  const sy = faceCrop ? Math.max(0, (ih - sh) * 0.16) : (ih - sh) / 2;
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
@@ -260,6 +261,7 @@ export function drawNinjaCard(
     showStar?: boolean;
     selected?: boolean;
     classicBadge?: boolean;
+    faceCrop?: boolean;
   }
 ) {
   const {
@@ -273,19 +275,22 @@ export function drawNinjaCard(
     showStar = true,
     selected = false,
     classicBadge = false,
+    faceCrop = false,
   } = opts;
 
   const elem = ELEMENT_META[tpl.element];
   const borderCol = selected
     ? '#fef08a'
-    : tpl.rarity === 5
-      ? '#f59e0b'
-      : tpl.rarity === 4
-        ? '#a855f7'
-        : '#38bdf8';
+    : classicBadge
+      ? '#59160d'
+      : tpl.rarity === 5
+        ? '#f59e0b'
+        : tpl.rarity === 4
+          ? '#a855f7'
+          : '#38bdf8';
 
   ctx.save();
-  roundRectPath(ctx, x, y, w, h, 6);
+  roundRectPath(ctx, x, y, w, h, classicBadge ? 4 : 6);
   ctx.clip();
 
   // Dark card backdrop
@@ -297,7 +302,7 @@ export function drawNinjaCard(
 
   const img = surface.loadImage(tpl.portrait);
   if (img) {
-    drawCoverImage(ctx, img, x, y, w, h);
+    drawCoverImage(ctx, img, x, y, w, h, faceCrop || classicBadge);
   } else {
     // Clean Canvas vector character fallback
     const cx = x + w / 2;
@@ -415,10 +420,16 @@ export function drawNinjaCard(
   ctx.restore();
 
   // Outer border
-  roundRectPath(ctx, x, y, w, h, 6);
+  roundRectPath(ctx, x, y, w, h, classicBadge ? 4 : 6);
   ctx.strokeStyle = borderCol;
-  ctx.lineWidth = selected ? 2.4 : 1.8;
+  ctx.lineWidth = selected ? 2.4 : classicBadge ? 2.2 : 1.8;
   ctx.stroke();
+  if (classicBadge) {
+    roundRectPath(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 3);
+    ctx.strokeStyle = '#e6a844';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
 }
 
 export function drawTopBar(
@@ -426,147 +437,161 @@ export function drawTopBar(
   surface: RuntimeSurface,
   state: GameState,
   hits: HitBox[],
-  actions: { onToggleMute: () => void; onOpenFeed: () => void }
+  actions: { onToggleMute: () => void; onOpenFeed: () => void; hideAnnouncement?: boolean }
 ): number {
   const topY = surface.safeTop;
   const W = surface.width;
+  const hideAnn = Boolean(actions.hideAnnouncement);
 
   if (topY > 0) {
-    ctx.fillStyle = '#2a180b';
+    ctx.fillStyle = hideAnn ? '#e7d1ae' : '#2a180b';
     ctx.fillRect(0, 0, W, topY);
   }
 
-  // Row 1: Announcement bar (22px)
-  const r1Grad = ctx.createLinearGradient(0, topY, 0, topY + 22);
-  r1Grad.addColorStop(0, '#52341d');
-  r1Grad.addColorStop(1, '#2a180b');
-  ctx.fillStyle = r1Grad;
-  ctx.fillRect(0, topY, W, 22);
-  ctx.fillStyle = '#d4a656';
-  ctx.fillRect(0, topY + 21, W, 1);
+  let r2Y = topY;
+  if (!hideAnn) {
+    // Row 1: Announcement bar (22px)
+    const r1Grad = ctx.createLinearGradient(0, topY, 0, topY + 22);
+    r1Grad.addColorStop(0, '#52341d');
+    r1Grad.addColorStop(1, '#2a180b');
+    ctx.fillStyle = r1Grad;
+    ctx.fillRect(0, topY, W, 22);
+    ctx.fillStyle = '#d4a656';
+    ctx.fillRect(0, topY + 21, W, 1);
 
-  // Horn icon
-  ctx.save();
-  ctx.fillStyle = '#fbbf24';
-  ctx.strokeStyle = '#3b1e08';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(7, topY + 10);
-  ctx.lineTo(16, topY + 5);
-  ctx.lineTo(16, topY + 17);
-  ctx.lineTo(7, topY + 12);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
+    // Horn icon
+    ctx.save();
+    ctx.fillStyle = '#fbbf24';
+    ctx.strokeStyle = '#3b1e08';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(7, topY + 10);
+    ctx.lineTo(16, topY + 5);
+    ctx.lineTo(16, topY + 17);
+    ctx.lineTo(7, topY + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
 
-  const feedText = state.warFeed[0]?.text ?? '欢迎来到忍界大人，五大忍村激战正酣！';
-  ctx.save();
-  ctx.font = `700 10.5px ${FONT_FAMILY}`;
-  ctx.fillStyle = '#fef3c7';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(fitText(ctx, feedText, W - 52, ctx.font), 21, topY + 11);
-  ctx.restore();
-  addHitBox(hits, 'topbar_feed', 0, topY, W - 28, 22, actions.onOpenFeed);
+    const feedText = state.warFeed[0]?.text ?? '欢迎来到忍界大人，五大忍村激战正酣！';
+    ctx.save();
+    ctx.font = `700 10.5px ${FONT_FAMILY}`;
+    ctx.fillStyle = '#fef3c7';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fitText(ctx, feedText, W - 52, ctx.font), 21, topY + 11);
+    ctx.restore();
+    addHitBox(hits, 'topbar_feed', 0, topY, W - 28, 22, actions.onOpenFeed);
 
-  // Mute button
-  fillRoundRect(ctx, W - 24, topY + 2.5, 19, 17, 4, 'rgba(0,0,0,0.38)', 'rgba(212,166,86,0.5)', 1);
-  ctx.font = `800 10px ${FONT_FAMILY}`;
-  ctx.fillStyle = state.muted ? '#94a3b8' : '#fde047';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(state.muted ? '静' : '音', W - 14.5, topY + 11);
-  addHitBox(hits, 'topbar_mute', W - 28, topY, 28, 22, actions.onToggleMute);
+    // Mute button
+    fillRoundRect(ctx, W - 24, topY + 2.5, 19, 17, 4, 'rgba(0,0,0,0.38)', 'rgba(212,166,86,0.5)', 1);
+    ctx.font = `800 10px ${FONT_FAMILY}`;
+    ctx.fillStyle = state.muted ? '#94a3b8' : '#fde047';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(state.muted ? '静' : '音', W - 14.5, topY + 11);
+    addHitBox(hits, 'topbar_mute', W - 28, topY, 28, 22, actions.onToggleMute);
+    r2Y = topY + 22;
+  }
 
-  // Row 2: Parchment Status Bar (52px)
-  const r2Y = topY + 22;
-  const r2H = 52;
+  // Row 2: Parchment Status Bar (48px on home, 52px on sub-screens)
+  const r2H = hideAnn ? 48 : 52;
   const pGrad = ctx.createLinearGradient(0, r2Y, 0, r2Y + r2H);
-  pGrad.addColorStop(0, '#eedcb8');
-  pGrad.addColorStop(0.55, '#dfc08c');
-  pGrad.addColorStop(1, '#cca467');
+  pGrad.addColorStop(0, '#e7d1ae');
+  pGrad.addColorStop(0.6, '#d5b689');
+  pGrad.addColorStop(1, '#cda97b');
   ctx.fillStyle = pGrad;
   ctx.fillRect(0, r2Y, W, r2H);
-  ctx.fillStyle = '#432610';
-  ctx.fillRect(0, r2Y + r2H - 2, W, 2);
+  if (!hideAnn) {
+    ctx.fillStyle = '#432610';
+    ctx.fillRect(0, r2Y + r2H - 2, W, 2);
+  }
 
-  // Chevron tag
-  const chevGrad = ctx.createLinearGradient(0, r2Y + 12, 0, r2Y + 36);
+  // Pointed chevron tag
+  const chevGrad = ctx.createLinearGradient(0, r2Y + 9, 0, r2Y + 37);
   chevGrad.addColorStop(0, '#dc2626');
-  chevGrad.addColorStop(1, '#7f1d1d');
-  fillRoundRect(ctx, 5, r2Y + 12, 15, 24, 3, chevGrad, '#fbbf24', 1.3);
-  ctx.font = `900 8.5px ${FONT_FAMILY}`;
+  chevGrad.addColorStop(1, '#5b0f0f');
+  fillRoundRect(ctx, 5, r2Y + 10, 16, 26, 3, chevGrad, '#fbbf24', 1.3);
+  ctx.font = `900 9px ${FONT_FAMILY}`;
   ctx.fillStyle = '#fef08a';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('▲', 12.5, r2Y + 24);
+  ctx.fillText('▲', 13, r2Y + 23);
 
-  // Level medallion
-  fillRoundRect(ctx, 23, r2Y + 32, 32, 11, 4, '#7f1d1d', '#d97706', 1);
+  // Level medallion + white lower flourish
+  fillRoundRect(ctx, 21, r2Y + 32, 34, 9, 4, '#fffaf0', '#3b1e08', 1.1);
   ctx.beginPath();
-  ctx.arc(39, r2Y + 23, 15, 0, Math.PI * 2);
-  ctx.fillStyle = '#5c2a0e';
+  ctx.arc(38, r2Y + 22, 16, 0, Math.PI * 2);
+  ctx.fillStyle = '#4c2b15';
   ctx.fill();
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.2;
   ctx.strokeStyle = '#eab308';
   ctx.stroke();
-  drawOutlineText(ctx, String(state.playerLevel), 39, r2Y + 23.5, { size: 11.5 });
+  drawOutlineText(ctx, String(state.playerLevel), 38, r2Y + 22.5, { size: 12 });
 
   // Player Name + VIP + EXP Bar
   const col2X = 59;
   const col2W = 122;
-  fillRoundRect(ctx, col2X, r2Y + 7, col2W - 34, 17, 4, '#3e2412', '#a17945', 1);
+  fillRoundRect(ctx, col2X, r2Y + 6, col2W - 34, 17, 4, '#3e2412', '#966d3b', 1);
   ctx.font = `800 10.5px ${FONT_FAMILY}`;
   ctx.fillStyle = '#fffbeb';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(fitText(ctx, state.playerName, col2W - 42, ctx.font), col2X + 5, r2Y + 15.5);
+  ctx.fillText(fitText(ctx, state.playerName, col2W - 42, ctx.font), col2X + 5, r2Y + 14.5);
 
   const vip = Math.min(18, Math.max(1, Math.floor(state.totalPulls / 5) + 1));
-  const vipGrad = ctx.createLinearGradient(0, r2Y + 7, 0, r2Y + 24);
-  vipGrad.addColorStop(0, '#f97316');
-  vipGrad.addColorStop(1, '#b91c1c');
-  fillRoundRect(ctx, col2X + col2W - 31, r2Y + 7, 31, 17, 4, vipGrad, '#fef08a', 1);
-  drawOutlineText(ctx, `VIP${vip}`, col2X + col2W - 15.5, r2Y + 15.5, {
+  const vipGrad = ctx.createLinearGradient(0, r2Y + 6, 0, r2Y + 23);
+  vipGrad.addColorStop(0, '#fb923c');
+  vipGrad.addColorStop(1, '#991b1b');
+  fillRoundRect(ctx, col2X + col2W - 31, r2Y + 6, 31, 17, 4, vipGrad, '#fef08a', 1);
+  drawOutlineText(ctx, `VIP${vip}`, col2X + col2W - 15.5, r2Y + 14.5, {
     size: 9,
     color: '#fef08a',
   });
 
   // EXP bar
   const nextExp = Math.max(1, playerExpToNext(state.playerLevel));
-  const expPct = Math.min(1, Math.max(0.08, state.playerExp / nextExp));
-  fillRoundRect(ctx, col2X, r2Y + 28, col2W, 14, 7, '#2a180d', '#6b4220', 1);
+  const expPct = Math.min(1, Math.max(0.12, state.playerExp / nextExp));
+  fillRoundRect(ctx, col2X, r2Y + 26, col2W, 15, 7, '#2a160c', '#8b3a1d', 1.3);
   ctx.save();
-  roundRectPath(ctx, col2X + 1, r2Y + 29, col2W - 2, 12, 6);
+  roundRectPath(ctx, col2X + 1.5, r2Y + 27.5, col2W - 3, 12, 6);
   ctx.clip();
-  const expGrad = ctx.createLinearGradient(0, r2Y + 28, 0, r2Y + 42);
-  expGrad.addColorStop(0, '#7dd3fc');
-  expGrad.addColorStop(1, '#0369a1');
+  const expGrad = ctx.createLinearGradient(0, r2Y + 26, 0, r2Y + 41);
+  expGrad.addColorStop(0, '#93e2ff');
+  expGrad.addColorStop(1, '#0277bd');
   ctx.fillStyle = expGrad;
-  ctx.fillRect(col2X + 1, r2Y + 29, (col2W - 2) * expPct, 12);
+  ctx.fillRect(col2X + 1.5, r2Y + 27.5, (col2W - 3) * expPct, 12);
   ctx.restore();
-  drawOutlineText(ctx, `${state.playerExp}/${nextExp}`, col2X + col2W / 2, r2Y + 35, { size: 9.5 });
+  drawOutlineText(ctx, `${state.playerExp}/${nextExp}`, col2X + col2W / 2, r2Y + 33.5, { size: 9.5 });
 
   // Stamina (体) & Energy (斗)
-  const col3X = 186;
-  const col3W = 114;
-  const drawResBar = (y: number, kanji: string, val: number, max: number, c1: string, c2: string) => {
-    fillRoundRect(ctx, col3X, y, 15, 15, 3, '#eab308', '#451a03', 1);
+  const col3X = 185;
+  const col3W = 112;
+  const drawResBar = (
+    y: number,
+    kanji: string,
+    val: number,
+    max: number,
+    trackBg: string,
+    c1: string,
+    c2: string
+  ) => {
+    fillRoundRect(ctx, col3X, y, 16, 15, 3, '#6d2a13', '#facc15', 1.2);
     ctx.font = `900 9.5px ${FONT_FAMILY}`;
-    ctx.fillStyle = '#3b0707';
+    ctx.fillStyle = '#fef08a';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(kanji, col3X + 7.5, y + 7.8);
+    ctx.fillText(kanji, col3X + 8, y + 7.8);
 
     const bx = col3X + 18;
     const bw = col3W - 18;
-    fillRoundRect(ctx, bx, y, bw, 15, 4, '#2a180d', '#6b4220', 1);
+    fillRoundRect(ctx, bx, y, bw, 15, 4, trackBg, '#5c3a1e', 1.1);
     const pct = Math.min(1, Math.max(0.05, val / Math.max(1, max)));
     ctx.save();
     roundRectPath(ctx, bx + 1, y + 1, bw - 2, 13, 3);
     ctx.clip();
-    const g = ctx.createLinearGradient(bx, y, bx + bw, y);
+    const g = ctx.createLinearGradient(bx, y, bx, y + 14);
     g.addColorStop(0, c1);
     g.addColorStop(1, c2);
     ctx.fillStyle = g;
@@ -574,39 +599,42 @@ export function drawTopBar(
     ctx.restore();
     drawOutlineText(ctx, `${val}/${max}`, bx + bw / 2, y + 7.5, { size: 9.5 });
   };
-  drawResBar(r2Y + 8, '体', state.stamina, state.maxStamina, '#f87171', '#991b1b');
-  drawResBar(r2Y + 27, '斗', state.energy, state.maxEnergy, '#dc2626', '#16a34a');
+  drawResBar(r2Y + 6, '体', state.stamina, state.maxStamina, '#2a180d', '#fb7185', '#991b1b');
+  drawResBar(r2Y + 26, '斗', state.energy, state.maxEnergy, '#27421d', '#ef4444', '#7f1d1d');
 
   // Yuanbao & Silver pills
-  const col4X = 305;
-  const col4W = W - col4X - 5;
-  fillRoundRect(ctx, col4X, r2Y + 7, col4W, 17, 8, '#361f0f', '#966c33', 1);
+  const col4X = 302;
+  const col4W = W - col4X - 6;
+  fillRoundRect(ctx, col4X + 7, r2Y + 6, col4W - 7, 16, 5, '#3b2413', '#8f6737', 1);
   ctx.fillStyle = '#fbbf24';
   ctx.beginPath();
-  ctx.ellipse(col4X + 10, r2Y + 15.5, 5.5, 3.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(col4X + 8, r2Y + 14, 7, 4.8, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#451a03';
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.2;
   ctx.stroke();
   drawOutlineText(
     ctx,
-    state.yuanbao >= 1000000 ? formatCompact(state.yuanbao) : state.yuanbao.toLocaleString(),
-    col4X + col4W - 5,
-    r2Y + 15.5,
+    state.yuanbao >= 10000000 ? formatCompact(state.yuanbao) : state.yuanbao.toLocaleString(),
+    col4X + col4W - 4,
+    r2Y + 14,
     { size: 10, align: 'right' }
   );
 
-  fillRoundRect(ctx, col4X, r2Y + 27, col4W, 17, 8, '#361f0f', '#966c33', 1);
+  fillRoundRect(ctx, col4X + 7, r2Y + 26, col4W - 7, 16, 5, '#293b23', '#6b804a', 1);
   ctx.fillStyle = '#cbd5e1';
   ctx.beginPath();
-  ctx.arc(col4X + 10, r2Y + 35.5, 5, 0, Math.PI * 2);
+  ctx.arc(col4X + 8, r2Y + 34, 6.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#334155';
   ctx.stroke();
-  drawOutlineText(ctx, formatCompact(state.silver), col4X + col4W - 5, r2Y + 35.5, {
-    size: 10,
-    align: 'right',
-  });
+  drawOutlineText(
+    ctx,
+    state.silver >= 10000000 ? formatCompact(state.silver) : state.silver.toLocaleString(),
+    col4X + col4W - 4,
+    r2Y + 34,
+    { size: 10, align: 'right' }
+  );
 
   return r2Y + r2H;
 }
@@ -671,23 +699,24 @@ export function drawBottomDock(
     const isActive = active === item.id;
 
     if (isActive) {
-      const glow = ctx.createRadialGradient(cx, y + 26, 2, cx, y + 28, 34);
-      glow.addColorStop(0, 'rgba(163, 230, 53, 0.35)');
-      glow.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
-      fillRoundRect(ctx, 4 + idx * cellW + 2, y + 5, cellW - 4, DOCK_H - 9, 8, glow, '#d4b872', 1.4);
+      const glow = ctx.createLinearGradient(0, y + 4, 0, y + DOCK_H - 4);
+      glow.addColorStop(0, '#b9c5a9');
+      glow.addColorStop(0.55, '#8b9d7b');
+      glow.addColorStop(1, '#657859');
+      fillRoundRect(ctx, 4 + idx * cellW + 2, y + 4, cellW - 4, DOCK_H - 8, 9, glow, '#dfe8d2', 1.8);
     }
 
     const dockAsset = DOCK_ICON_ASSETS[item.id as keyof typeof DOCK_ICON_ASSETS];
     const dockImg = dockAsset ? surface.loadImage(dockAsset) : null;
     if (dockImg) {
-      ctx.drawImage(dockImg, cx - 17, y + 5, 34, 34);
+      ctx.drawImage(dockImg, cx - 18.5, y + 4, 37, 37);
     } else {
       drawDockIcon(ctx, item.id, cx, y + 23);
     }
 
-    drawOutlineText(ctx, item.label, cx, y + 48, {
-      size: 11.5,
-      color: isActive ? '#fde047' : '#ffffff',
+    drawOutlineText(ctx, item.label, cx, y + 48.5, {
+      size: 12,
+      color: '#fde047',
     });
 
     if (badges[item.id]) {

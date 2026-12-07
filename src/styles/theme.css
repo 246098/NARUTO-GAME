@@ -135,6 +135,47 @@ body,
      1px  1px 0 #1a0b04;
 }
 
+.portal-label-gold {
+  color: #fde047;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-shadow:
+    -1.5px -1.5px 0 #2b0c04,
+     1.5px -1.5px 0 #2b0c04,
+    -1.5px  1.5px 0 #2b0c04,
+     1.5px  1.5px 0 #2b0c04,
+     0px    2px   3px rgba(0, 0, 0, 0.92);
+}
+
+.portal-label-org {
+  color: #ffae38;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-shadow:
+    -1.8px -1.8px 0 #3b0803,
+     1.8px -1.8px 0 #3b0803,
+    -1.8px  1.8px 0 #3b0803,
+     1.8px  1.8px 0 #3b0803,
+     0px    2.5px 4px rgba(0, 0, 0, 0.95);
+}
+
+.float-label-orange {
+  color: #ffbe3b;
+  font-weight: 900;
+  text-shadow:
+    -1.2px -1.2px 0 #2b0b03,
+     1.2px -1.2px 0 #2b0b03,
+    -1.2px  1.2px 0 #2b0b03,
+     1.2px  1.2px 0 #2b0b03,
+     0px    1.5px 2px rgba(0, 0, 0, 0.9);
+}
+
+.dock-active-slot {
+  background: linear-gradient(180deg, #b9c5a9 0%, #8b9d7b 55%, #657859 100%) !important;
+  border: 2px solid #dfe8d2 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 0 8px rgba(0, 0, 0, 0.45) !important;
+}
+
 .outline-plus {
   color: #fde68a;
   text-shadow:
@@ -325,12 +366,12 @@ body,
 
 .scroll-roller-left,
 .scroll-roller-right {
-  width: 14px;
+  width: 15px;
   flex-shrink: 0;
   position: relative;
-  background: linear-gradient(90deg, #1b3811 0%, #5a8f29 38%, #8bc34a 55%, #2f5718 100%);
-  border: 1px solid #16240c;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(90deg, #163b0b 0%, #3d911c 35%, #84e148 56%, #1f5c10 100%);
+  border: 1.5px solid #0d1f07;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 .scroll-roller-left::before,
@@ -339,22 +380,23 @@ body,
 .scroll-roller-right::after {
   content: '';
   position: absolute;
-  left: -1px;
-  right: -1px;
-  height: 9px;
-  background: linear-gradient(90deg, #4b2d12, #d4a64a 50%, #4b2d12);
-  border: 1px solid #241305;
-  border-radius: 2px;
+  left: -2px;
+  right: -2px;
+  height: 11px;
+  background: linear-gradient(90deg, #3c3416, #b8b85a 48%, #3c3416);
+  border: 1.5px solid #181a08;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .scroll-roller-left::before,
 .scroll-roller-right::before {
-  top: -3px;
+  top: -4px;
 }
 
 .scroll-roller-left::after,
 .scroll-roller-right::after {
-  bottom: -3px;
+  bottom: -4px;
 }
 
 .classic-dock-bg {
