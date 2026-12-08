@@ -2,6 +2,14 @@ import { BattleResult, GachaRecord, GameState } from '../data/types';
 import { SnatchTarget } from '../engine/treasure';
 import { DouyinTab } from './uiPrimitives';
 
+export type CultivateSubTab = 'pet' | 'breakthrough' | 'gates' | 'forge' | 'inherit';
+
+export type PveSubTab = 'tower' | 'boss' | 'exam' | 'super' | 'daily' | 'secret';
+
+export type SocialSubTab = 'org' | 'orgBattle' | 'border' | 'cross' | 'treasury';
+
+export type EventsSubTab = 'monthCard' | 'welfare' | 'ranks' | 'games' | 'limited';
+
 export type HomeModalType =
   | null
   | 'codex'
@@ -39,6 +47,10 @@ export interface DouyinAppContext {
       treasureSubTab?: 'snatch' | 'arena';
       shopSubTab?: 'gacha' | 'items';
       lineupSlot?: number;
+      cultivateSubTab?: CultivateSubTab;
+      pveSubTab?: PveSubTab;
+      socialSubTab?: SocialSubTab;
+      eventsSubTab?: EventsSubTab;
     }
   ) => void;
   showToast: (msg: string) => void;
@@ -83,4 +95,32 @@ export interface DouyinAppContext {
   activeBattle: ActiveBattleState | null;
   setActiveBattle: (b: ActiveBattleState | null) => void;
   startBattle: (title: string, result: BattleResult, loot: string[]) => void;
+
+  cultivateSubTab: CultivateSubTab;
+  setCultivateSubTab: (t: CultivateSubTab) => void;
+  cultivateNinjaUid: string;
+  setCultivateNinjaUid: (uid: string) => void;
+  cultivatePetUid: string;
+  setCultivatePetUid: (uid: string) => void;
+  inheritSourceUid: string;
+  setInheritSourceUid: (uid: string) => void;
+  inheritTargetUid: string;
+  setInheritTargetUid: (uid: string) => void;
+  godMat1Uid: string | null;
+  setGodMat1Uid: (uid: string | null) => void;
+  godMat2Uid: string | null;
+  setGodMat2Uid: (uid: string | null) => void;
+  selectedMarkSlot: number;
+  setSelectedMarkSlot: (slot: number) => void;
+
+  pveSubTab: PveSubTab;
+  setPveSubTab: (t: PveSubTab) => void;
+  moraDoubleBet: boolean;
+  setMoraDoubleBet: (b: boolean) => void;
+
+  socialSubTab: SocialSubTab;
+  setSocialSubTab: (t: SocialSubTab) => void;
+
+  eventsSubTab: EventsSubTab;
+  setEventsSubTab: (t: EventsSubTab) => void;
 }

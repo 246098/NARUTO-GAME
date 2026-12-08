@@ -1,7 +1,7 @@
 import { EQUIPMENTS } from '../data/equipments';
 import { MERIT_SHOP_ITEMS, WAR_VILLAGES } from '../data/nationalWar';
 import { BattleResult, EquipmentInstance, GameState, VillageId, WarCity, WarFeedEntry } from '../data/types';
-import { buildEnemyCombatants, buildPlayerCombatants, simulateBattle } from './battle';
+import { buildEnemyCombatants, buildPlayerCombatants, getActiveBattlePet, simulateBattle } from './battle';
 import { computeGlobalTreasureBonuses, computeTeamCombatPower, getCurrentWarRank } from './stats';
 
 const VILLAGES: VillageId[] = ['leaf', 'sand', 'cloud', 'mist', 'stone'];
@@ -70,7 +70,9 @@ export function executeNationalWarBattle(
     reincarnation: avgLvl >= 46 ? 1 : 0,
   }));
 
-  const battle = simulateBattle(buildPlayerCombatants(state), buildEnemyCombatants(squad, 0.94), rng);
+  const battle = simulateBattle(buildPlayerCombatants(state), buildEnemyCombatants(squad, 0.94), rng, {
+    playerPet: getActiveBattlePet(state),
+  });
 
   const nextStreak = battle.victory ? state.warStreak + 1 : 0;
   const streakMult = nextStreak >= 5 ? 2.5 : nextStreak >= 3 ? 1.8 : nextStreak >= 2 ? 1.3 : 1.0;

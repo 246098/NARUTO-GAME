@@ -1,10 +1,10 @@
-import { DOCK_ICON_ASSETS } from '../data/homeAssets';
+import { DOCK_BG_ASSETS, DOCK_ICON_ASSETS } from '../data/homeAssets';
 import { WAR_VILLAGES } from '../data/nationalWar';
 import { Element, GameState, NinjaTemplate } from '../data/types';
 import { playerExpToNext } from '../engine/store';
 import { RuntimeSurface } from './platformAdapter';
 
-export type DouyinTab = 'home' | 'lineup' | 'bag' | 'campaign' | 'treasure' | 'war' | 'shop';
+export type DouyinTab = 'home' | 'lineup' | 'bag' | 'campaign' | 'treasure' | 'war' | 'shop' | 'cultivate' | 'pve' | 'social' | 'events';
 
 export interface HitBox {
   id: string;
@@ -639,7 +639,7 @@ export function drawTopBar(
   return r2Y + r2H;
 }
 
-export const DOCK_H = 60;
+export const DOCK_H = 70;
 
 const DOCK_ITEMS: Array<{ id: DouyinTab; label: string }> = [
   { id: 'home', label: '首页' },
@@ -661,66 +661,84 @@ export function drawBottomDock(
   const W = surface.width;
   const y = surface.height - DOCK_H;
 
-  // Forest green woven dock background
-  const dockGrad = ctx.createLinearGradient(0, y, 0, surface.height);
-  dockGrad.addColorStop(0, '#274430');
-  dockGrad.addColorStop(1, '#132419');
-  ctx.fillStyle = dockGrad;
-  ctx.fillRect(0, y, W, DOCK_H);
-
-  // Subtle diagonal lattice stripes
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, y, W, DOCK_H);
-  ctx.clip();
-  ctx.strokeStyle = 'rgba(12, 26, 17, 0.45)';
-  ctx.lineWidth = 4;
-  for (let sx = -DOCK_H; sx < W + DOCK_H; sx += 16) {
-    ctx.beginPath();
-    ctx.moveTo(sx, y);
-    ctx.lineTo(sx + DOCK_H, y + DOCK_H);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(sx + DOCK_H, y);
-    ctx.lineTo(sx, y + DOCK_H);
-    ctx.stroke();
+  // HD forest-green diamond brocade dock background
+  const dockBgImg = surface.loadImage(DOCK_BG_ASSETS.bar);
+  if (dockBgImg) {
+    ctx.drawImage(dockBgImg, 0, y, W, DOCK_H);
+  } else {
+    const dockGrad = ctx.createLinearGradient(0, y, 0, surface.height);
+    dockGrad.addColorStop(0, '#263b20');
+    dockGrad.addColorStop(1, '#142610');
+    ctx.fillStyle = dockGrad;
+    ctx.fillRect(0, y, W, DOCK_H);
   }
-  ctx.restore();
 
-  // Twisted gold rope top border
-  ctx.fillStyle = '#966c33';
-  ctx.fillRect(0, y, W, 3);
-  ctx.fillStyle = '#fef08a';
-  ctx.fillRect(0, y, W, 1);
-
+  const activeSlotImg = surface.loadImage(DOCK_BG_ASSETS.activeSlot);
   const cellW = (W - 8) / 6;
+  const slotSize = Math.min(cellW - 2, DOCK_H - 8);
+  const iconSize = 54;
+
   DOCK_ITEMS.forEach((item, idx) => {
     const cx = 4 + idx * cellW + cellW / 2;
     const isActive = active === item.id;
 
     if (isActive) {
-      const glow = ctx.createLinearGradient(0, y + 4, 0, y + DOCK_H - 4);
-      glow.addColorStop(0, '#b9c5a9');
-      glow.addColorStop(0.55, '#8b9d7b');
-      glow.addColorStop(1, '#657859');
-      fillRoundRect(ctx, 4 + idx * cellW + 2, y + 4, cellW - 4, DOCK_H - 8, 9, glow, '#dfe8d2', 1.8);
+      const sx = cx - slotSize / 2;
+      const sy = y + (DOCK_H - slotSize) / 2;
+      if (activeSlotImg) {
+        ctx.drawImage(activeSlotImg, sx, sy, slotSize, slotSize);
+      } else {
+        const glow = ctx.createLinearGradient(0, sy, 0, sy + slotSize);
+        glow.addColorStop(0, 'rgba(166, 179, 156, 0.90)');
+        glow.addColorStop(0.55, 'rgba(155, 169, 145, 0.86)');
+        glow.addColorStop(1, 'rgba(74, 96, 62, 0.80)');
+        fillRoundRect(ctx, sx, sy, slotSize, slotSize, 8, glow, '#dce5d2', 1.6);
+      }
     }
 
     const dockAsset = DOCK_ICON_ASSETS[item.id as keyof typeof DOCK_ICON_ASSETS];
     const dockImg = dockAsset ? surface.loadImage(dockAsset) : null;
     if (dockImg) {
-      ctx.drawImage(dockImg, cx - 18.5, y + 4, 37, 37);
+      ctx.drawImage(dockImg, cx - iconSize / 2, y + 3, iconSize, iconSize);
     } else {
-      drawDockIcon(ctx, item.id, cx, y + 23);
+      drawDockIcon(ctx, item.id, cx, y + 26);
     }
 
-    drawOutlineText(ctx, item.label, cx, y + 48.5, {
-      size: 12,
-      color: '#fde047',
-    });
+    // Bold warm-gold label overlapping lower edge of icon
+    const labelY = y + DOCK_H - 11;
+    ctx.save();
+    ctx.font = `900 13.5px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#1a0c03';
+    ctx.lineWidth = 3.4;
+    ctx.strokeText(item.label, cx, labelY);
+    const labelGrad = ctx.createLinearGradient(0, labelY - 7, 0, labelY + 7);
+    labelGrad.addColorStop(0, '#fff59d');
+    labelGrad.addColorStop(0.55, '#ffd84d');
+    labelGrad.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = labelGrad;
+    ctx.fillText(item.label, cx, labelY);
+    ctx.restore();
 
     if (badges[item.id]) {
-      drawRedDot(ctx, 4 + (idx + 1) * cellW - 10, y + 9);
+      const bx = cx + 20;
+      const by = y + 13;
+      const br = 6.5;
+      ctx.save();
+      const orbGrad = ctx.createRadialGradient(bx - 2, by - 2, 0.8, bx, by, br);
+      orbGrad.addColorStop(0, '#ff8a8a');
+      orbGrad.addColorStop(0.5, '#ef4444');
+      orbGrad.addColorStop(1, '#b91c1c');
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fillStyle = orbGrad;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      ctx.restore();
     }
 
     addHitBox(hits, `dock_${item.id}`, 4 + idx * cellW, y + 2, cellW, DOCK_H - 4, () =>

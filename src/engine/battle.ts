@@ -3,11 +3,13 @@ import { SKILLS } from '../data/skills';
 import {
   BattleCombatant,
   BattleEvent,
+  BattlePet,
   BattleResult,
   Element,
   GameState,
   NinjaInstance,
 } from '../data/types';
+import { getPsychicArrayBonuses } from './cultivation';
 import { computeNinjaStats } from './stats';
 
 // 火 > 风 > 雷 > 土 > 水 > 火
@@ -57,12 +59,17 @@ export function buildPlayerCombatants(state: GameState): BattleCombatant[] {
       def: stats.def,
       chakra: stats.chakra,
       skillId: tpl.skillId,
+      skillLevel: inst.skillLevel ?? 1,
       triggerRate: stats.triggerRate,
       shield: 0,
       atkBuffPct: 0,
     });
   }
   return list;
+}
+
+export function getActiveBattlePet(state: Pick<GameState, 'pets' | 'psychicArray'>): BattlePet | null {
+  return getPsychicArrayBonuses(state).activePet;
 }
 
 export function buildEnemyCombatants(
@@ -108,7 +115,8 @@ export function buildEnemyCombatants(
 export function simulateBattle(
   playerSquad: BattleCombatant[],
   enemySquad: BattleCombatant[],
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  options?: { playerPet?: BattlePet | null }
 ): BattleResult {
   const playerInitialTeam = playerSquad.map((c) => ({ ...c }));
   const enemyInitialTeam = enemySquad.map((c) => ({ ...c }));
@@ -134,7 +142,10 @@ export function simulateBattle(
   let eIdx = 0;
   let step = 0;
   let rounds = 0;
+  let playerTurnCount = 0;
+  let petTriggeredOnce = false;
   const maxRounds = 48;
+  const activePet = options?.playerPet ?? null;
 
   const countAlive = (arr: BattleCombatant[]) => arr.filter((x) => x.hp > 0).length;
 
@@ -161,6 +172,7 @@ export function simulateBattle(
   while (rounds < maxRounds && pIdx < pTeam.length && eIdx < eTeam.length) {
     rounds++;
     const isPlayerTurn = turnSide === 'player';
+    if (isPlayerTurn) playerTurnCount++;
     const actor = isPlayerTurn ? pTeam[pIdx] : eTeam[eIdx];
     const target = isPlayerTurn ? eTeam[eIdx] : pTeam[pIdx];
     const targetBench = isPlayerTurn ? eTeam : pTeam;
@@ -197,7 +209,8 @@ export function simulateBattle(
         message: `${actor.name}结印发动奥义【${skill.name}】！`,
       });
 
-      const rawPower = effectiveAtk * skill.powerMultiplier + actor.chakra * 0.48;
+      const skillMult = 1 + ((actor.skillLevel ?? 1) - 1) * 0.08;
+      const rawPower = effectiveAtk * skill.powerMultiplier * skillMult + actor.chakra * 0.48;
       const dmg = Math.max(
         Math.round(effectiveAtk * 0.35),
         Math.round((rawPower - defMitigation * 0.72) * counter.mult * critMult * variance)
@@ -305,6 +318,56 @@ export function simulateBattle(
         playerAlive: countAlive(pTeam),
         enemyAlive: countAlive(eTeam),
         message: `${actor.name}体术突袭${target.name}，造成 ${dmg} 点${isCrit ? '暴击' : ''}伤害`,
+      });
+    }
+
+    // Active Psychic Pet Follow-up Strike (every 3 player turns, guaranteed from 3rd player turn if not yet fired)
+    if (
+      isPlayerTurn &&
+      activePet &&
+      target.hp > 0 &&
+      ((playerTurnCount % 3 === 2 && rng() < activePet.triggerRate) || (playerTurnCount >= 3 && !petTriggeredOnce))
+    ) {
+      petTriggeredOnce = true;
+      events.push({
+        step: ++step,
+        type: 'jutsu_cutin',
+        side: 'player',
+        actorName: `通灵·${activePet.name}`,
+        skillName: activePet.skillName,
+        vfxColor: activePet.accentColor,
+        playerActiveIdx: pIdx,
+        enemyActiveIdx: eIdx,
+        playerHp: pTeam[pIdx].hp,
+        playerMaxHp: pTeam[pIdx].maxHp,
+        enemyHp: eTeam[eIdx].hp,
+        enemyMaxHp: eTeam[eIdx].maxHp,
+        playerAlive: countAlive(pTeam),
+        enemyAlive: countAlive(eTeam),
+        message: `通灵兽【${activePet.name}】降临战场，发动【${activePet.skillName}】！`,
+      });
+      const petRaw = activePet.atk * activePet.powerMult + activePet.chakra * 0.55;
+      const petDmg = Math.max(60, Math.round((petRaw - target.def * 0.35) * (0.95 + rng() * 0.1)));
+      target.hp = Math.max(0, target.hp - petDmg);
+      events.push({
+        step: ++step,
+        type: 'damage',
+        side: 'player',
+        actorName: `通灵·${activePet.name}`,
+        targetName: target.name,
+        skillName: activePet.skillName,
+        vfxColor: activePet.accentColor,
+        value: petDmg,
+        isCrit: true,
+        playerActiveIdx: pIdx,
+        enemyActiveIdx: eIdx,
+        playerHp: pTeam[pIdx].hp,
+        playerMaxHp: pTeam[pIdx].maxHp,
+        enemyHp: eTeam[eIdx].hp,
+        enemyMaxHp: eTeam[eIdx].maxHp,
+        playerAlive: countAlive(pTeam),
+        enemyAlive: countAlive(eTeam),
+        message: `通灵奥义【${activePet.skillName}】重创${target.name}，造成 ${petDmg} 点伤害！`,
       });
     }
 

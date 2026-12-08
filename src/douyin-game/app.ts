@@ -8,7 +8,7 @@ import { clearGameRaw, registerWebRewardAdHandler } from '../platform/douyin';
 import { RuntimeSurface, createBrowserCanvasSurface, createDouyinSurface } from './platformAdapter';
 import { renderHomeScreen } from './screens/homeRenderer';
 import { renderBattleOverlay, renderSubScreen } from './screens/subScreens';
-import { ActiveBattleState, DouyinAppContext, HomeModalType, TapEffectState } from './types';
+import { ActiveBattleState, CultivateSubTab, DouyinAppContext, EventsSubTab, HomeModalType, PveSubTab, SocialSubTab, TapEffectState } from './types';
 import {
   DouyinTab,
   FONT_FAMILY,
@@ -46,6 +46,22 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
   let shopSubTab: 'gacha' | 'items' = 'gacha';
   let gachaResults: GachaRecord[] | null = null;
   let activeBattle: ActiveBattleState | null = null;
+
+  let cultivateSubTab: CultivateSubTab = 'pet';
+  let cultivateNinjaUid = state.lineup.find(Boolean) ?? state.ninjas[0]?.uid ?? '';
+  let cultivatePetUid = state.pets[0]?.uid ?? '';
+  let inheritSourceUid = state.ninjas[0]?.uid ?? '';
+  let inheritTargetUid = state.ninjas[1]?.uid ?? state.ninjas[0]?.uid ?? '';
+  let godMat1Uid: string | null = null;
+  let godMat2Uid: string | null = null;
+  let selectedMarkSlot = 0;
+
+  let pveSubTab: PveSubTab = 'tower';
+  let moraDoubleBet = false;
+
+  let socialSubTab: SocialSubTab = 'org';
+
+  let eventsSubTab: EventsSubTab = 'monthCard';
 
   let toastText: string | null = null;
   let toastUntil = 0;
@@ -108,6 +124,10 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
       if (opts?.treasureSubTab) treasureSubTab = opts.treasureSubTab;
       if (opts?.shopSubTab) shopSubTab = opts.shopSubTab;
       if (typeof opts?.lineupSlot === 'number') lineupSlot = opts.lineupSlot;
+      if (opts?.cultivateSubTab) cultivateSubTab = opts.cultivateSubTab;
+      if (opts?.pveSubTab) pveSubTab = opts.pveSubTab;
+      if (opts?.socialSubTab) socialSubTab = opts.socialSubTab;
+      if (opts?.eventsSubTab) eventsSubTab = opts.eventsSubTab;
       tab = nextTab;
       scrollY = 0;
       homeModal = null;
@@ -247,6 +267,98 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
         finished: result.events.length <= 1,
         lastTick: Date.now(),
       };
+      markDirty();
+    },
+
+    get cultivateSubTab() {
+      return cultivateSubTab;
+    },
+    setCultivateSubTab: (t) => {
+      cultivateSubTab = t;
+      scrollY = 0;
+      markDirty();
+    },
+    get cultivateNinjaUid() {
+      return cultivateNinjaUid;
+    },
+    setCultivateNinjaUid: (uid) => {
+      cultivateNinjaUid = uid;
+      markDirty();
+    },
+    get cultivatePetUid() {
+      return cultivatePetUid;
+    },
+    setCultivatePetUid: (uid) => {
+      cultivatePetUid = uid;
+      markDirty();
+    },
+    get inheritSourceUid() {
+      return inheritSourceUid;
+    },
+    setInheritSourceUid: (uid) => {
+      inheritSourceUid = uid;
+      markDirty();
+    },
+    get inheritTargetUid() {
+      return inheritTargetUid;
+    },
+    setInheritTargetUid: (uid) => {
+      inheritTargetUid = uid;
+      markDirty();
+    },
+    get godMat1Uid() {
+      return godMat1Uid;
+    },
+    setGodMat1Uid: (uid) => {
+      godMat1Uid = uid;
+      markDirty();
+    },
+    get godMat2Uid() {
+      return godMat2Uid;
+    },
+    setGodMat2Uid: (uid) => {
+      godMat2Uid = uid;
+      markDirty();
+    },
+    get selectedMarkSlot() {
+      return selectedMarkSlot;
+    },
+    setSelectedMarkSlot: (slot) => {
+      selectedMarkSlot = slot;
+      markDirty();
+    },
+
+    get pveSubTab() {
+      return pveSubTab;
+    },
+    setPveSubTab: (t) => {
+      pveSubTab = t;
+      scrollY = 0;
+      markDirty();
+    },
+    get moraDoubleBet() {
+      return moraDoubleBet;
+    },
+    setMoraDoubleBet: (b) => {
+      moraDoubleBet = b;
+      markDirty();
+    },
+
+    get socialSubTab() {
+      return socialSubTab;
+    },
+    setSocialSubTab: (t) => {
+      socialSubTab = t;
+      scrollY = 0;
+      markDirty();
+    },
+
+    get eventsSubTab() {
+      return eventsSubTab;
+    },
+    setEventsSubTab: (t) => {
+      eventsSubTab = t;
+      scrollY = 0;
       markDirty();
     },
   };
@@ -403,8 +515,8 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
       dirty = true;
     }
 
-    // Home animations & live battle advance smoothly
-    if (tab === 'home' || activeBattle || tapEffect || dirty || now - lastFrameNow > 500) {
+    // Home animations, cultivate animations & live battle advance smoothly
+    if (tab === 'home' || tab === 'cultivate' || tab === 'pve' || tab === 'social' || tab === 'events' || activeBattle || tapEffect || dirty || now - lastFrameNow > 500) {
       lastFrameNow = now;
       dirty = false;
       hits.length = 0;
@@ -424,7 +536,7 @@ export function startDouyinRuntime(surfaceFactory: (onAssetReady: () => void) =>
         const bounds = renderHomeScreen(ctx, surface, appCtx, hits, topY, now);
         stageBounds = { y: bounds.stageY, h: bounds.stageH };
       } else {
-        renderSubScreen(ctx, surface, appCtx, hits, topY);
+        renderSubScreen(ctx, surface, appCtx, hits, topY, now);
       }
 
       const hasTreasureSynthReady = Object.values(state.treasureFragments).some((arr) =>

@@ -135,6 +135,18 @@ Get-ChildItem -Path $pubAssets -Recurse -File | ForEach-Object {
   if (totalBytes > 4 * 1024 * 1024) {
     console.warn(`[build:douyin] 警告: 总包体 ${totalMB} MB 超过 4 MB 主包限制！`);
   }
+
+  // 4. Sync bundled files into local 第一忍者/ workspace if present (preserving its project.config.json)
+  const firstNinjaDir = path.join(root, '第一忍者');
+  if (fs.existsSync(firstNinjaDir)) {
+    for (const file of ['game.js', 'game.json', 'icon.png']) {
+      copyIfExists(path.join(outDir, file), path.join(firstNinjaDir, file));
+    }
+    const targetAssets = path.join(firstNinjaDir, 'assets');
+    fs.rmSync(targetAssets, { recursive: true, force: true });
+    fs.cpSync(outAssets, targetAssets, { recursive: true });
+    console.log('[build:douyin] 已自动同步 game.js, game.json, icon.png 与 assets/ 到 第一忍者/（保留原 project.config.json）。');
+  }
 }
 
 run().catch((err) => {

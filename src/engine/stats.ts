@@ -1,3 +1,4 @@
+import { EIGHT_GATES } from '../data/cultivation';
 import { BOND_MAP } from '../data/bonds';
 import { EQUIPMENT_MAP } from '../data/equipments';
 import { NINJA_MAP } from '../data/ninjas';
@@ -11,6 +12,7 @@ import {
   NinjaInstance,
   WarRank,
 } from '../data/types';
+import { getMarkSetBonuses, getPsychicArrayBonuses } from './cultivation';
 
 export interface ComputedNinjaStats {
   atk: number;
@@ -38,11 +40,12 @@ export function getEquipStats(inst: EquipmentInstance) {
   const tpl = EQUIPMENT_MAP[inst.templateId];
   if (!tpl) return { atk: 0, def: 0, hp: 0, chakra: 0 };
   const lvl = Math.max(1, inst.level) - 1;
+  const gradeMult = 1 + (inst.grade ?? 0) * 0.22;
   return {
-    atk: tpl.baseAtk + tpl.growthAtk * lvl,
-    def: tpl.baseDef + tpl.growthDef * lvl,
-    hp: tpl.baseHp + tpl.growthHp * lvl,
-    chakra: tpl.baseChakra + tpl.growthChakra * lvl,
+    atk: Math.round((tpl.baseAtk + tpl.growthAtk * lvl) * gradeMult),
+    def: Math.round((tpl.baseDef + tpl.growthDef * lvl) * gradeMult),
+    hp: Math.round((tpl.baseHp + tpl.growthHp * lvl) * gradeMult),
+    chakra: Math.round((tpl.baseChakra + tpl.growthChakra * lvl) * gradeMult),
   };
 }
 
@@ -88,7 +91,8 @@ export function computeGlobalTreasureBonuses(synthesizedTreasures: Record<string
 
 export function computeNinjaStats(
   ninja: NinjaInstance,
-  state: Pick<GameState, 'lineup' | 'ninjas' | 'equipments' | 'synthesizedTreasures' | 'village' | 'merit'>
+  state: Pick<GameState, 'lineup' | 'ninjas' | 'equipments' | 'synthesizedTreasures' | 'village' | 'merit'> &
+    Partial<Pick<GameState, 'pets' | 'psychicArray' | 'marks' | 'equippedMarks' | 'social'>>
 ): ComputedNinjaStats {
   const tpl = NINJA_MAP[ninja.templateId];
   const skill = SKILLS[tpl.skillId];
@@ -110,14 +114,39 @@ export function computeNinjaStats(
     lineupSet.add(ninja.templateId);
   }
 
-  // Base + Level + Reincarnation (+28% growth per tier)
+  // Base + Level + Reincarnation (+28% growth per tier) + Breakthrough (+10% per tier)
   const lvlOffset = Math.max(1, ninja.level) - 1;
   const reinMult = 1 + ninja.reincarnation * 0.28;
+  const btMult = 1 + (ninja.breakthrough ?? 0) * 0.1;
 
-  const rawAtk = Math.round((tpl.baseAtk + tpl.atkGrowth * lvlOffset) * reinMult);
-  const rawDef = Math.round((tpl.baseDef + tpl.defGrowth * lvlOffset) * reinMult);
-  const rawHp = Math.round((tpl.baseHp + tpl.hpGrowth * lvlOffset) * reinMult);
-  const rawChakra = Math.round((tpl.baseChakra + tpl.chakraGrowth * lvlOffset) * reinMult);
+  // Eight gates flat bonuses
+  const gatesUnlocked = Math.min(EIGHT_GATES.length, ninja.eightGates ?? 0);
+  let gateAtk = 0;
+  let gateDef = 0;
+  let gateHp = 0;
+  let gateChakra = 0;
+  let gateTriggerPct = 0;
+  for (let i = 0; i < gatesUnlocked; i++) {
+    const g = EIGHT_GATES[i];
+    gateAtk += g.atkBonus;
+    gateDef += g.defBonus;
+    gateHp += g.hpBonus;
+    gateChakra += g.chakraBonus;
+    gateTriggerPct += g.triggerBonusPct;
+  }
+
+  // Potential + Attribute Dans flat bonuses
+  const pot = ninja.potential ?? { atk: 0, def: 0, hp: 0, chakra: 0 };
+  const dans = ninja.danCount ?? { atk: 0, def: 0, hp: 0, chakra: 0 };
+
+  const rawAtk = Math.round((tpl.baseAtk + tpl.atkGrowth * lvlOffset) * reinMult * btMult) + gateAtk + pot.atk + dans.atk * 18;
+  const rawDef = Math.round((tpl.baseDef + tpl.defGrowth * lvlOffset) * reinMult * btMult) + gateDef + pot.def + dans.def * 14;
+  const rawHp = Math.round((tpl.baseHp + tpl.hpGrowth * lvlOffset) * reinMult * btMult) + gateHp + pot.hp + dans.hp * 95;
+  const rawChakra =
+    Math.round((tpl.baseChakra + tpl.chakraGrowth * lvlOffset) * reinMult * btMult) +
+    gateChakra +
+    pot.chakra +
+    dans.chakra * 16;
 
   // Equipment flat stats
   let equipAtk = 0;
@@ -134,6 +163,16 @@ export function computeNinjaStats(
     equipHp += es.hp;
     equipChakra += es.chakra;
   }
+
+  // Psychic Array + Marks flat bonuses
+  const petBonus = getPsychicArrayBonuses({
+    pets: state.pets ?? [],
+    psychicArray: state.psychicArray ?? [],
+  });
+  const markBonus = getMarkSetBonuses({
+    marks: state.marks ?? [],
+    equippedMarks: state.equippedMarks ?? [],
+  });
 
   // Bonds
   const activeBonds: BondTemplate[] = [];
@@ -154,28 +193,33 @@ export function computeNinjaStats(
     }
   }
 
-  // Treasures + Village + Official Rank
+  // Treasures + Village + Official Rank + Mark Set % + Org Tech %
   const trBonus = computeGlobalTreasureBonuses(state.synthesizedTreasures);
   const villagePerk = state.village ? WAR_VILLAGES[state.village] : null;
   const rankPerk = getCurrentWarRank(state.merit);
+  const orgTech = state.social?.org?.orgId ? state.social.org.techLevels : null;
 
-  const totalAtkPct = bondAtkPct + trBonus.atkPct + (villagePerk?.atkBonusPct ?? 0) + rankPerk.atkBuffPct;
-  const totalDefPct = bondDefPct + trBonus.defPct + (villagePerk?.defBonusPct ?? 0);
-  const totalHpPct = bondHpPct + trBonus.hpPct;
-  const totalChakraPct = bondChakraPct + trBonus.chakraPct;
+  const totalAtkPct =
+    bondAtkPct + trBonus.atkPct + markBonus.atkPct + (orgTech ? orgTech.atk * 2 : 0) + (villagePerk?.atkBonusPct ?? 0) + rankPerk.atkBuffPct;
+  const totalDefPct =
+    bondDefPct + trBonus.defPct + markBonus.defPct + (orgTech ? orgTech.def * 2 : 0) + (villagePerk?.defBonusPct ?? 0);
+  const totalHpPct = bondHpPct + trBonus.hpPct + markBonus.hpPct + (orgTech ? orgTech.hp * 2 : 0);
+  const totalChakraPct = bondChakraPct + trBonus.chakraPct + markBonus.chakraPct + (orgTech ? orgTech.chakra * 2 : 0);
 
-  const atk = Math.round((rawAtk + equipAtk) * (1 + totalAtkPct / 100));
-  const def = Math.round((rawDef + equipDef) * (1 + totalDefPct / 100));
-  const hp = Math.round((rawHp + equipHp) * (1 + totalHpPct / 100));
-  const chakra = Math.round((rawChakra + equipChakra) * (1 + totalChakraPct / 100));
+  const atk = Math.round((rawAtk + equipAtk + petBonus.atkBonus + markBonus.flatAtk) * (1 + totalAtkPct / 100));
+  const def = Math.round((rawDef + equipDef + petBonus.defBonus + markBonus.flatDef) * (1 + totalDefPct / 100));
+  const hp = Math.round((rawHp + equipHp + petBonus.hpBonus + markBonus.flatHp) * (1 + totalHpPct / 100));
+  const chakra = Math.round((rawChakra + equipChakra + petBonus.chakraBonus + markBonus.flatChakra) * (1 + totalChakraPct / 100));
 
-  // Trigger rate = skill base + reincarnation(+7%/tier) + treasure bonus + chakra scaling (up to +12%)
+  // Trigger rate = skill base + reincarnation(+7%/tier) + skillLevel + eightGates + treasure + markSet + chakra
+  const skillLvBonus = ((ninja.skillLevel ?? 1) - 1) * 0.012;
   const chakraTriggerBonus = Math.min(0.12, chakra / 8000);
   const triggerRate = Math.min(
-    0.78,
+    0.85,
     (skill?.baseTriggerRate ?? 0.25) +
       ninja.reincarnation * 0.07 +
-      trBonus.triggerPct / 100 +
+      skillLvBonus +
+      (gateTriggerPct + trBonus.triggerPct + markBonus.triggerPct) / 100 +
       chakraTriggerBonus
   );
 

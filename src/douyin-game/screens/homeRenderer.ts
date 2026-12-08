@@ -4,6 +4,7 @@ import {
   PORTAL_ASSETS,
   SCENE_ASSETS,
   SUB_STRIP_ASSETS,
+  SUB_STRIP_BG_ASSET,
   SubStripAssetKey,
 } from '../../data/homeAssets';
 import { NINJAS, NINJA_MAP } from '../../data/ninjas';
@@ -280,7 +281,9 @@ export function renderHomeScreen(
   // Left & Right Edge Cropped Monuments
   fillRoundRect(ctx, -10, stageBot - stageH * 0.42, 54, 88, 12, '#8b9676', '#262c1c', 2);
   drawOutlineText(ctx, '行', 15, stageBot - stageH * 0.34, { size: 15, color: '#2e3522', strokeColor: '#d9dec8' });
-  addHitBox(hits, 'edge_stele', 0, stageBot - stageH * 0.42, 48, 88, () => app.setHomeModal('stele'));
+  addHitBox(hits, 'edge_stele', 0, stageBot - stageH * 0.42, 48, 88, () =>
+    app.navigate('social', { socialSubTab: 'border' })
+  );
 
   fillRoundRect(ctx, W - 56, stageBot - stageH * 0.41, 68, 82, 8, '#b91c1c', '#fde047', 2);
   fillRoundRect(ctx, W - 50, stageBot - stageH * 0.35, 22, 22, 11, '#fffbeb', '#451a03', 1.5);
@@ -294,7 +297,7 @@ export function renderHomeScreen(
   ctx.fillStyle = '#1f1203';
   ctx.fillText('武', W - 16, stageBot - stageH * 0.38 + 18.5);
   addHitBox(hits, 'edge_arena', W - 56, stageBot - stageH * 0.41, 56, 82, () =>
-    app.navigate('treasure', { treasureSubTab: 'arena' })
+    app.navigate('social', { socialSubTab: 'cross' })
   );
 
   // Center Background Mansion ("宅")
@@ -368,7 +371,7 @@ export function renderHomeScreen(
     stageBot - stageH * 0.295,
     78,
     true,
-    () => app.setHomeModal('mansion')
+    () => app.navigate('social', { socialSubTab: 'org' })
   );
   drawPortalNode(
     'portal_war',
@@ -433,7 +436,7 @@ export function renderHomeScreen(
     glyph: '榜',
     asset: FLOAT_ICON_ASSETS.rank,
     overlayText: '榜',
-    onTap: () => app.navigate('treasure', { treasureSubTab: 'arena' }),
+    onTap: () => app.navigate('events', { eventsSubTab: 'ranks' }),
   });
 
   // Top-right 5 icons: EXP, 每日奖励, 交易(tile), 继承(tile), 活动
@@ -447,7 +450,7 @@ export function renderHomeScreen(
       overlayText: 'EXP',
       badge: false,
       tileLabel: undefined as string | undefined,
-      onTap: () => app.navigate('lineup'),
+      onTap: () => app.navigate('pve', { pveSubTab: 'tower' }),
     },
     {
       id: 'sky_daily',
@@ -457,7 +460,7 @@ export function renderHomeScreen(
       asset: FLOAT_ICON_ASSETS.daily,
       badge: !checkedInToday,
       tileLabel: undefined as string | undefined,
-      onTap: () => handleDailyCheckIn(app),
+      onTap: () => app.navigate('events', { eventsSubTab: 'welfare' }),
     },
     {
       id: 'sky_trade',
@@ -467,7 +470,7 @@ export function renderHomeScreen(
       asset: '',
       badge: false,
       tileLabel: '交易',
-      onTap: () => app.navigate('shop', { shopSubTab: 'items' }),
+      onTap: () => app.navigate('pve', { pveSubTab: 'secret' }),
     },
     {
       id: 'sky_inherit',
@@ -477,7 +480,7 @@ export function renderHomeScreen(
       asset: '',
       badge: false,
       tileLabel: '继承',
-      onTap: () => app.setHomeModal('inherit'),
+      onTap: () => app.navigate('cultivate', { cultivateSubTab: 'inherit' }),
     },
     {
       id: 'sky_activity',
@@ -487,7 +490,7 @@ export function renderHomeScreen(
       asset: FLOAT_ICON_ASSETS.event,
       badge: true,
       tileLabel: undefined as string | undefined,
-      onTap: () => app.setHomeModal('activity'),
+      onTap: () => app.navigate('events', { eventsSubTab: 'monthCard' }),
     },
   ];
   rightTopIcons.forEach((ic, idx) => {
@@ -517,9 +520,9 @@ export function renderHomeScreen(
 
   // Left Edge Vertical Column
   const leftCol = [
-    { id: 'left_chest', bg: '#581c87', glyph: '宝', asset: FLOAT_ICON_ASSETS.chest, badge: true, onTap: () => app.setHomeModal('activity') },
-    { id: 'left_super', bg: '#2e1065', glyph: '超忍', asset: '', badge: true, onTap: () => app.setHomeModal('codex') },
-    { id: 'left_wheel', bg: '#0c4a6e', glyph: '转盘', asset: FLOAT_ICON_ASSETS.wheel, badge: true, onTap: () => handleWheelAd(app) },
+    { id: 'left_chest', bg: '#581c87', glyph: '宝', asset: FLOAT_ICON_ASSETS.chest, badge: true, onTap: () => app.navigate('events', { eventsSubTab: 'limited' }) },
+    { id: 'left_super', bg: '#2e1065', glyph: '超忍', asset: '', badge: true, onTap: () => app.navigate('pve', { pveSubTab: 'super' }) },
+    { id: 'left_wheel', bg: '#0c4a6e', glyph: '转盘', asset: FLOAT_ICON_ASSETS.wheel, badge: true, onTap: () => app.navigate('events', { eventsSubTab: 'games' }) },
   ];
   leftCol.forEach((ic, idx) => {
     const iy = stageY + 56 + idx * 48;
@@ -556,7 +559,7 @@ export function renderHomeScreen(
     glyph: '七日',
     asset: FLOAT_ICON_ASSETS.sevenDay,
     label: '七日目标',
-    onTap: () => app.setHomeModal('sevenDay'),
+    onTap: () => app.navigate('events', { eventsSubTab: 'welfare' }),
   });
 
   // Claim captain card with inner bottom "领取" banner
@@ -595,40 +598,55 @@ export function renderHomeScreen(
     }
   }
 
-  // 4. Horizontal 8-Icon Sub-Feature Strip (46px)
-  const stripY = stageBot - 46;
-  const sGrad = ctx.createLinearGradient(0, stripY, 0, stageBot);
-  sGrad.addColorStop(0, 'rgba(36, 20, 10, 0.86)');
-  sGrad.addColorStop(1, 'rgba(16, 8, 4, 0.94)');
-  ctx.fillStyle = sGrad;
-  ctx.fillRect(0, stripY, W, 46);
-  ctx.fillStyle = 'rgba(192, 147, 73, 0.6)';
-  ctx.fillRect(0, stripY, W, 1.5);
+  // 4. Horizontal 8-Icon Sub-Feature Strip (50px)
+  const stripH = 50;
+  const stripY = stageBot - stripH;
+  const stripBgImg = surface.loadImage(SUB_STRIP_BG_ASSET);
+  if (stripBgImg) {
+    ctx.drawImage(stripBgImg, 0, stripY, W, stripH);
+  } else {
+    const sGrad = ctx.createLinearGradient(0, stripY, 0, stageBot);
+    sGrad.addColorStop(0, 'rgba(36, 20, 10, 0.88)');
+    sGrad.addColorStop(1, 'rgba(16, 8, 4, 0.94)');
+    ctx.fillStyle = sGrad;
+    ctx.fillRect(0, stripY, W, stripH);
+    ctx.fillStyle = 'rgba(192, 147, 73, 0.6)';
+    ctx.fillRect(0, stripY, W, 1.5);
+  }
 
-  drawOutlineText(ctx, '‹', 7, stripY + 23, { size: 15, color: '#fde047' });
-  drawOutlineText(ctx, '›', W - 7, stripY + 23, { size: 15, color: '#fde047' });
+  drawOutlineText(ctx, '‹', 6, stripY + 25, { size: 13, color: '#fde047' });
+  drawOutlineText(ctx, '›', W - 6, stripY + 25, { size: 13, color: '#fde047' });
 
-  const subItemW = (W - 24) / 8;
+  const subItemW = (W - 22) / 8;
   SUB_STRIP_ITEMS.forEach((item, idx) => {
-    const ix = 12 + idx * subItemW + subItemW / 2;
+    const ix = 11 + idx * subItemW + subItemW / 2;
     const hitId = `sub_${item.key}`;
     const pressed = app.pressedHitId === hitId;
     const subImg = surface.loadImage(SUB_STRIP_ASSETS[item.key]);
     ctx.save();
-    ctx.translate(ix, stripY + 16);
+    ctx.translate(ix, stripY + 21);
     if (pressed) ctx.scale(0.9, 0.9);
     if (subImg) {
-      ctx.drawImage(subImg, -13.5, -13.5, 27, 27);
+      ctx.drawImage(subImg, -20, -20, 40, 40);
     } else {
-      fillRoundRect(ctx, -10, -10, 20, 20, 6, item.color, '#fef08a', 1);
-      drawOutlineText(ctx, item.label[0], 0, 0.5, { size: 10.5 });
+      fillRoundRect(ctx, -12, -12, 24, 24, 6, item.color, '#fef08a', 1);
+      drawOutlineText(ctx, item.label[0], 0, 0.5, { size: 11 });
     }
     ctx.restore();
-    drawOutlineText(ctx, item.label, ix, stripY + 36, { size: 9.8 });
-    addHitBox(hits, hitId, 12 + idx * subItemW, stripY, subItemW, 46, () => {
-      if (item.key === 'ninshu') app.setHomeModal('codex');
+    drawOutlineText(ctx, item.label, ix, stripY + 41, {
+      size: 11.5,
+      color: '#ffffff',
+      strokeColor: '#120703',
+      lineWidth: 3.0,
+    });
+    addHitBox(hits, hitId, 11 + idx * subItemW, stripY, subItemW, stripH, () => {
+      if (item.key === 'ninshu') app.navigate('cultivate', { cultivateSubTab: 'gates' });
       else if (item.key === 'intel') app.setHomeModal('feed');
-      else if (item.key === 'soul') app.navigate('bag');
+      else if (item.key === 'evolve') app.navigate('cultivate', { cultivateSubTab: 'breakthrough' });
+      else if (item.key === 'dunjia') app.navigate('cultivate', { cultivateSubTab: 'gates' });
+      else if (item.key === 'soul') app.navigate('cultivate', { cultivateSubTab: 'inherit' });
+      else if (item.key === 'temper') app.navigate('cultivate', { cultivateSubTab: 'forge' });
+      else if (item.key === 'train') app.navigate('cultivate', { cultivateSubTab: 'pet' });
       else app.navigate('lineup');
     });
   });
@@ -752,8 +770,17 @@ function handleFastPack(app: DouyinAppContext) {
     stamina: Math.max(prev.stamina, 150),
     energy: Math.max(prev.energy, 40),
     recruitTokens: prev.recruitTokens + 3,
+    breakthroughStones: prev.breakthroughStones + 25,
+    potentialPills: prev.potentialPills + 20,
+    gateScrolls: prev.gateScrolls + 20,
+    petFood: prev.petFood + 40,
+    petAdvanceStones: prev.petAdvanceStones + 10,
+    equipRefineStones: prev.equipRefineStones + 20,
+    jutsuScrolls: prev.jutsuScrolls + 15,
+    ninjaSouls: prev.ninjaSouls + 250,
+    godCardEssence: prev.godCardEssence + 10,
   }));
-  app.showToast('已领取【极速体验包】！可直接去十连抽与冲击50级转生');
+  app.showToast('已领取【极速体验包】！包含大量十连、转生与深度养成资源');
 }
 
 function renderHomeModal(
@@ -772,7 +799,7 @@ function renderHomeModal(
   const close = () => app.setHomeModal(null);
 
   if (homeModal === 'mansion') {
-    const box = drawModalFrame(ctx, surface, hits, '忍宅总览 · 统帅府', close, 0.52);
+    const box = drawModalFrame(ctx, surface, hits, '忍宅总览 · 统帅府', close, 0.66);
     fillRoundRect(ctx, box.contentX, box.contentY, box.contentW, 56, 10, '#2c1e3d', '#f59e0b', 1.2);
     ctx.font = `700 11.5px ${FONT_FAMILY}`;
     ctx.fillStyle = '#fde68a';
@@ -827,6 +854,57 @@ function renderHomeModal(
       onTap: () => {
         close();
         app.navigate('shop', { shopSubTab: 'gacha' });
+      },
+    });
+    drawButton(ctx, hits, {
+      id: 'mansion_cultivate',
+      x: box.contentX,
+      y: box.contentY + 178,
+      w: halfW,
+      h: 34,
+      label: '深度养成',
+      variant: 'green',
+      onTap: () => {
+        close();
+        app.navigate('cultivate', { cultivateSubTab: 'pet' });
+      },
+    });
+    drawButton(ctx, hits, {
+      id: 'mansion_inherit_dlg',
+      x: box.contentX + halfW + 8,
+      y: box.contentY + 178,
+      w: halfW,
+      h: 34,
+      label: '体验包 / 存档',
+      variant: 'ghost',
+      onTap: () => {
+        app.setHomeModal('inherit');
+      },
+    });
+    drawButton(ctx, hits, {
+      id: 'mansion_pve_daily',
+      x: box.contentX,
+      y: box.contentY + 218,
+      w: halfW,
+      h: 34,
+      label: '试炼日常 (拉面/塔)',
+      variant: 'gold',
+      fontSize: 10.5,
+      onTap: () => {
+        close();
+        app.navigate('pve', { pveSubTab: 'daily' });
+      },
+    });
+    drawButton(ctx, hits, {
+      id: 'mansion_codex_btn',
+      x: box.contentX + halfW + 8,
+      y: box.contentY + 218,
+      w: halfW,
+      h: 34,
+      label: '忍者图鉴',
+      variant: 'ghost',
+      onTap: () => {
+        app.setHomeModal('codex');
       },
     });
   } else if (homeModal === 'stele') {

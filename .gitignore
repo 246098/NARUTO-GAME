@@ -4,3 +4,5 @@ dist-douyin/
 tsconfig.tsbuildinfo
 *.log
 .DS_Store
+__MACOSX/
+第一忍者/

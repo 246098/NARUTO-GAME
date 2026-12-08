@@ -5,7 +5,7 @@ import { NINJAS, NINJA_MAP } from '../../data/ninjas';
 import { SKILLS } from '../../data/skills';
 import { TREASURES } from '../../data/treasures';
 import { EquipSlot, GameState, NinjaInstance, VillageId } from '../../data/types';
-import { buildEnemyCombatants, buildPlayerCombatants, simulateBattle } from '../../engine/battle';
+import { buildEnemyCombatants, buildPlayerCombatants, getActiveBattlePet, simulateBattle } from '../../engine/battle';
 import { BANNERS, BannerId, performGacha } from '../../engine/gacha';
 import {
   claimDailyWarSalary,
@@ -47,6 +47,10 @@ import {
   fillRoundRect,
   fitText,
 } from '../uiPrimitives';
+import { renderCultivationContent } from './cultivationScreen';
+import { renderEventsContent } from './eventsScreen';
+import { renderPveContent } from './pveScreen';
+import { renderSocialWarContent } from './socialWarScreen';
 
 const SLOT_LABELS: Record<EquipSlot, string> = {
   weapon: '武器',
@@ -60,7 +64,8 @@ export function renderSubScreen(
   surface: RuntimeSurface,
   app: DouyinAppContext,
   hits: HitBox[],
-  topY: number
+  topY: number,
+  now = Date.now()
 ) {
   const W = surface.width;
   const viewH = surface.height - DOCK_H - topY;
@@ -86,6 +91,10 @@ export function renderSubScreen(
   else if (app.tab === 'treasure') contentEnd = renderTreasureContent(ctx, surface, app, hits, startY);
   else if (app.tab === 'war') contentEnd = renderWarContent(ctx, surface, app, hits, startY);
   else if (app.tab === 'shop') contentEnd = renderShopContent(ctx, surface, app, hits, startY);
+  else if (app.tab === 'cultivate') contentEnd = renderCultivationContent(ctx, surface, app, hits, startY, now);
+  else if (app.tab === 'pve') contentEnd = renderPveContent(ctx, surface, app, hits, startY, now);
+  else if (app.tab === 'social') contentEnd = renderSocialWarContent(ctx, surface, app, hits, startY, now);
+  else if (app.tab === 'events') contentEnd = renderEventsContent(ctx, surface, app, hits, startY, now);
 
   const totalHeight = contentEnd - startY + 28;
   app.setMaxScrollY(Math.max(0, totalHeight - viewH));
@@ -194,7 +203,7 @@ function renderLineupContent(
   const skill = SKILLS[activeTpl.skillId];
 
   // Active Ninja Detail Card
-  fillRoundRect(ctx, X, y, CW, 178, 12, '#24182e', '#f59e0b', 1.4);
+  fillRoundRect(ctx, X, y, CW, 206, 12, '#24182e', '#f59e0b', 1.4);
   drawNinjaCard(ctx, surface, activeTpl, {
     x: X + 10,
     y: y + 12,
@@ -292,7 +301,29 @@ function renderLineupContent(
     rx,
     y + 157
   );
-  y += 186;
+
+  ctx.font = `700 10.5px ${FONT_FAMILY}`;
+  ctx.fillStyle = '#7dd3fc';
+  ctx.fillText(
+    `突破 +${activeNinja.breakthrough ?? 0} · 八门 ${activeNinja.eightGates ?? 0}/8 · 忍术 Lv.${activeNinja.skillLevel ?? 1}`,
+    X + 10,
+    y + 186
+  );
+  drawButton(ctx, hits, {
+    id: 'lineup_deep_cultivate',
+    x: X + CW - 104,
+    y: y + 172,
+    w: 94,
+    h: 26,
+    label: '深度养成',
+    variant: 'green',
+    fontSize: 10.5,
+    onTap: () => {
+      app.setCultivateNinjaUid(activeNinja.uid);
+      app.navigate('cultivate', { cultivateSubTab: 'breakthrough' });
+    },
+  });
+  y += 214;
 
   // Equipment 4 Slots
   fillRoundRect(ctx, X, y, CW, 118, 12, '#1d162c', 'rgba(255,255,255,0.1)', 1);
@@ -637,6 +668,29 @@ function renderCampaignContent(
   const CW = surface.width - 20;
   let y = y0;
 
+  // Quick PVE & Daily Activity Bar
+  const pveShortcuts: Array<{ id: 'tower' | 'boss' | 'exam' | 'daily'; label: string; var: 'gold' | 'red' | 'green' | 'ghost' }> = [
+    { id: 'tower', label: '无尽爬塔', var: 'gold' },
+    { id: 'boss', label: '世界Boss', var: 'red' },
+    { id: 'exam', label: '忍者考试', var: 'green' },
+    { id: 'daily', label: '日常/秘店', var: 'ghost' },
+  ];
+  const pw = (CW - 12) / 4;
+  pveShortcuts.forEach((sc, idx) => {
+    drawButton(ctx, hits, {
+      id: `camp_pve_${sc.id}`,
+      x: X + idx * (pw + 4),
+      y,
+      w: pw,
+      h: 28,
+      label: sc.label,
+      variant: sc.var,
+      fontSize: 10,
+      onTap: () => app.navigate('pve', { pveSubTab: sc.id }),
+    });
+  });
+  y += 36;
+
   // Chapter switcher row (6 chapters)
   const cw = (CW - 20) / 6;
   CHAPTERS.forEach((ch, idx) => {
@@ -713,7 +767,7 @@ function renderCampaignContent(
           return;
         }
         const eTeam = buildEnemyCombatants(stage.enemySquad);
-        const result = simulateBattle(pTeam, eTeam);
+        const result = simulateBattle(pTeam, eTeam, Math.random, { playerPet: getActiveBattlePet(app.state) });
         const loot: string[] = [`银币 +${stage.rewards.silver}`, `经验 +${stage.rewards.playerExp}`];
         app.setState((prev) => {
           let next: GameState = {
@@ -882,7 +936,9 @@ function renderTreasureContent(
           app.showToast('精力不足（需 2 点）');
           return;
         }
-        const battle = simulateBattle(buildPlayerCombatants(app.state), buildEnemyCombatants(opp.squad));
+        const battle = simulateBattle(buildPlayerCombatants(app.state), buildEnemyCombatants(opp.squad), Math.random, {
+          playerPet: getActiveBattlePet(app.state),
+        });
         app.setState((prev) => ({
           ...prev,
           energy: prev.energy - 2,
@@ -1001,6 +1057,27 @@ function renderWarContent(
   const village = WAR_VILLAGES[state.village];
   const rank = getCurrentWarRank(state.merit);
   const salaryClaimed = state.lastSalaryDay === getTodayKey();
+
+  // Quick Phase 3 Shortcuts: Treasury / Border War / Switch Country
+  const warShortcuts: Array<{ id: 'treasury' | 'border'; label: string; var: 'gold' | 'red' | 'ghost' }> = [
+    { id: 'treasury', label: '国库夺宝 / 转国', var: 'gold' },
+    { id: 'border', label: '边境攻防战', var: 'red' },
+  ];
+  const wsw = (CW - 8) / 2;
+  warShortcuts.forEach((ws, idx) => {
+    drawButton(ctx, hits, {
+      id: `war_soc_${ws.id}`,
+      x: X + idx * (wsw + 8),
+      y,
+      w: wsw,
+      h: 28,
+      label: ws.label,
+      variant: ws.var,
+      fontSize: 10.5,
+      onTap: () => app.navigate('social', { socialSubTab: ws.id }),
+    });
+  });
+  y += 36;
 
   fillRoundRect(ctx, X, y, CW, 68, 12, '#24182e', village.color, 1.4);
   ctx.font = `900 14px ${FONT_FAMILY}`;

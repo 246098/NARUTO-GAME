@@ -1,6 +1,6 @@
 import { TREASURE_MAP } from '../data/treasures';
 import { BattleResult, GameState, RaidLogEntry, VillageId } from '../data/types';
-import { buildEnemyCombatants, buildPlayerCombatants, simulateBattle } from './battle';
+import { buildEnemyCombatants, buildPlayerCombatants, getActiveBattlePet, simulateBattle } from './battle';
 import { computeTeamCombatPower } from './stats';
 
 export interface SnatchTarget {
@@ -94,7 +94,7 @@ export function resolveTreasureSnatch(
 
   const playerTeam = buildPlayerCombatants(state);
   const enemyTeam = buildEnemyCombatants(target.squad, 0.92);
-  const battle = simulateBattle(playerTeam, enemyTeam, rng);
+  const battle = simulateBattle(playerTeam, enemyTeam, rng, { playerPet: getActiveBattlePet(state) });
 
   let fragmentWon = false;
   const nextFrags = { ...state.treasureFragments };

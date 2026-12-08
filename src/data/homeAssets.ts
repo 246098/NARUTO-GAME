@@ -105,6 +105,11 @@ export const FLOAT_ICON_ASSETS = {
   sevenDay: './assets/icons/float/seven_day.png',
 } as const;
 
+export const DOCK_BG_ASSETS = {
+  bar: './assets/icons/dock/dock_bg.png',
+  activeSlot: './assets/icons/dock/active_slot.png',
+} as const;
+
 export const DOCK_ICON_ASSETS = {
   home: './assets/icons/dock/home.png',
   lineup: './assets/icons/dock/lineup.png',
@@ -123,6 +128,8 @@ export type SubStripAssetKey =
   | 'temper'
   | 'train'
   | 'reincarnate';
+
+export const SUB_STRIP_BG_ASSET = './assets/icons/sub/sub_strip_bg.png';
 
 export const SUB_STRIP_ASSETS: Record<SubStripAssetKey, string> = {
   ninshu: './assets/icons/sub/ninshu.png',

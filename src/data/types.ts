@@ -65,6 +65,13 @@ export interface NinjaInstance {
   reincarnation: number; // 0..5
   equips: Partial<Record<EquipSlot, string>>; // equipment instance uids
   locked?: boolean;
+  // Phase 1 深度养成扩展字段
+  breakthrough?: number; // 0..10
+  potential?: { atk: number; def: number; hp: number; chakra: number };
+  pendingPotential?: { atk: number; def: number; hp: number; chakra: number } | null;
+  eightGates?: number; // 0..8
+  danCount?: { atk: number; def: number; hp: number; chakra: number };
+  skillLevel?: number; // 1..10
 }
 
 export interface BondTemplate {
@@ -101,6 +108,79 @@ export interface EquipmentInstance {
   uid: string;
   templateId: string;
   level: number; // 1..50
+  grade?: number; // 0..5 (凡品..仙器)
+}
+
+export type PetVectorKey =
+  | 'toad_king'
+  | 'thunder_hound'
+  | 'jade_slug'
+  | 'gale_hawk'
+  | 'iron_ape'
+  | 'nine_spirit';
+
+export interface PetTemplate {
+  id: string;
+  name: string;
+  title: string;
+  rarity: Rarity;
+  element: Element;
+  vectorKey: PetVectorKey;
+  baseAtk: number;
+  baseDef: number;
+  baseHp: number;
+  baseChakra: number;
+  growthAtk: number;
+  growthDef: number;
+  growthHp: number;
+  growthChakra: number;
+  skillName: string;
+  skillDesc: string;
+  skillPowerMult: number;
+  baseTriggerRate: number;
+  fragmentsNeeded: number;
+  accentColor: string;
+}
+
+export interface PetInstance {
+  uid: string;
+  templateId: string;
+  level: number; // 1..50
+  star: number; // 0..10
+  starExp: number; // 0..100
+  rank: number; // 0..5 进阶
+}
+
+export type MarkSetId = 'crimson_war' | 'iron_guard' | 'sage_flow';
+
+export interface MarkTemplate {
+  id: string;
+  name: string;
+  setId: MarkSetId;
+  setName: string;
+  color: string;
+  baseAtk: number;
+  baseDef: number;
+  baseHp: number;
+  baseChakra: number;
+  desc: string;
+}
+
+export interface MarkInstance {
+  uid: string;
+  templateId: string;
+  tier: number; // 1..5
+}
+
+export interface BattlePet {
+  name: string;
+  vectorKey: PetVectorKey;
+  skillName: string;
+  atk: number;
+  chakra: number;
+  powerMult: number;
+  triggerRate: number;
+  accentColor: string;
 }
 
 export interface TreasureTemplate {
@@ -213,6 +293,7 @@ export interface BattleCombatant {
   def: number;
   chakra: number;
   skillId: string;
+  skillLevel?: number;
   triggerRate: number;
   shield: number;
   atkBuffPct: number;
@@ -333,4 +414,196 @@ export interface GameState {
   raidLogs: RaidLogEntry[];
   codexUnlocked: string[]; // ninja template ids ever obtained
   muted: boolean;
+  // Phase 1 深度养成资源与系统状态
+  breakthroughStones: number;
+  potentialPills: number;
+  gateScrolls: number;
+  attrDans: { atk: number; def: number; hp: number; chakra: number };
+  petFood: number;
+  petAdvanceStones: number;
+  equipRefineStones: number;
+  jutsuScrolls: number;
+  ninjaSouls: number;
+  godCardEssence: number;
+  pets: PetInstance[];
+  petFragments: Record<string, number>;
+  psychicArray: (string | null)[]; // 6 slots: 0=main battle pet, 1..5=assist pets
+  marks: MarkInstance[];
+  equippedMarks: (string | null)[]; // 4 slots
+  // Phase 2 PVE 挑战与日常系统状态
+  pve: PveState;
+  // Phase 3 大型对抗与组织社交状态
+  social: SocialWarState;
+  // Phase 4 福利与活动小游戏状态
+  events: EventsState;
+}
+
+export interface MonthCardTierState {
+  tierId: 1 | 2 | 3;
+  daysRemaining: number; // 剩余天数 0..365
+  claimedToday: boolean;
+  totalClaimedDays: number;
+}
+
+export interface FlipCardCell {
+  flipped: boolean;
+  rewardLabel: string;
+}
+
+export interface EventsState {
+  lastResetDay: string;
+  // 三档月卡
+  monthCards: Record<1 | 2 | 3, MonthCardTierState>;
+  // 每日任务 & 活跃宝箱
+  dailyTasksCompleted: string[];
+  dailyActivityPoints: number;
+  dailyActivityChestsClaimed: number[];
+  // 30天月签到 & 7日狂欢 & 等级礼包 & 成长基金 & VIP
+  monthSignCount: number;
+  monthSignedToday: boolean;
+  loginDays: number;
+  sevenDayClaimed: number[];
+  levelPacksClaimed: number[];
+  growthFundBought: boolean;
+  growthFundClaimed: number[];
+  vipExp: number;
+  vipDailyClaimedToday: boolean;
+  // 7 大活动小游戏
+  monopolyPos: number; // 0..19
+  monopolyFreeToday: number;
+  rouletteFreeToday: number;
+  rouletteLastIdx: number;
+  scratchFreeToday: number;
+  scratchLastWin: number;
+  collectCards: Record<string, number>; // fire/wind/lightning/earth/water
+  limitedGodPoints: number;
+  flipCards: FlipCardCell[]; // 9 cells (3x3)
+  flipFreeToday: number;
+  lotteryNumbers: number[];
+  lotteryLastDrawn: number | null;
+}
+
+export interface OrgMember {
+  id: string;
+  name: string;
+  role: '首领' | '副首领' | '精英' | '成员';
+  power: number;
+  contribution: number;
+  isPlayer?: boolean;
+}
+
+export interface OrgState {
+  orgId: string | null;
+  name: string;
+  level: number; // 1..10
+  exp: number;
+  contribution: number;
+  donationsToday: number;
+  techLevels: { atk: number; def: number; hp: number; chakra: number };
+  members: OrgMember[];
+  adoptedBeastId: string | null;
+  adoptedBeastHp: number;
+  adoptedBeastMaxHp: number;
+  beastChallengesToday: number;
+  orgWarWins: number;
+  orgWarScore: number;
+  orgWarAttemptsToday: number;
+}
+
+export interface BorderWarState {
+  mode: 'peace' | 'provoke' | 'wander';
+  targetVillage: VillageId;
+  hp: number;
+  maxHp: number;
+  actionsToday: number;
+  kills: number;
+  score: number;
+  claimedDailyReward: boolean;
+}
+
+export interface CrossServerMatch {
+  roundName: string; // 16强 / 8强 / 4强 / 决赛
+  opponentName: string;
+  opponentServer: string;
+  opponentPower: number;
+  squad: Array<{ templateId: string; level: number; reincarnation: number }>;
+  result: 'pending' | 'win' | 'lose';
+}
+
+export interface CrossServerState {
+  season: number;
+  registered: boolean;
+  currentRound: number; // 0..3
+  eliminated: boolean;
+  championCount: number;
+  honourPoints: number;
+  matches: CrossServerMatch[];
+}
+
+export interface TreasuryState {
+  snatchesToday: number;
+  totalLootedSilver: number;
+}
+
+export interface SocialWarState {
+  lastResetDay: string;
+  org: OrgState;
+  borderWar: BorderWarState;
+  crossServer: CrossServerState;
+  treasury: TreasuryState;
+}
+
+export interface SecretShopSlot {
+  id: string;
+  name: string;
+  desc: string;
+  currency: 'ninjaSouls' | 'yuanbao' | 'silver';
+  cost: number;
+  rewardKind:
+    | 'ninja_fragment'
+    | 'pet_fragment'
+    | 'breakthroughStones'
+    | 'gateScrolls'
+    | 'reincarnationDan'
+    | 'godCardEssence'
+    | 'mark';
+  targetId?: string;
+  amount: number;
+  bought: boolean;
+}
+
+export interface PveState {
+  lastResetDay: string;
+  // 无尽爬塔
+  towerFloor: number;
+  towerBestFloor: number;
+  towerSweepsToday: number;
+  // 世界 Boss
+  bossId: string;
+  bossHp: number;
+  bossMaxHp: number;
+  bossBuffPct: number;
+  bossChallengesToday: number;
+  bossLastChallengeAt: number;
+  bossTotalDamage: number;
+  bossPoints: number;
+  // 忍者考试
+  examStage: number;
+  examBestStage: number;
+  examScore: number;
+  examAttemptsToday: number;
+  examMilestonesClaimed: number[];
+  // 超忍挑战
+  superChallengeAttemptsToday: number;
+  superCleared: Record<string, number>; // bossId -> highest difficulty 1..3
+  // 日常：一乐拉面、摇钱树、猜拳 Mora
+  ramenClaimedToday: [boolean, boolean, boolean];
+  moneyTreeShakesToday: number;
+  moraLives: number;
+  moraStreak: number;
+  moraBestStreak: number;
+  moraScore: number;
+  // 神秘商店
+  secretShopSlots: SecretShopSlot[];
+  secretShopFreeRefreshToday: number;
 }

@@ -154,11 +154,12 @@ export const ClassicMedalStatIcon: React.FC<IconProps> = ({ size = 17 }) => (
 
 /* ==================== BottomNav 6 Illustrated Dock Icons ==================== */
 
-export const DockHomeIcon: React.FC<IconProps> = ({ size = 37 }) => (
+export const DockHomeIcon: React.FC<IconProps> = ({ size = 54 }) => (
   <TexturedAssetImg
     src={DOCK_ICON_ASSETS.home}
     width={size}
     height={size}
+    dropShadow="0 2px 3px rgba(0,0,0,0.45)"
     fallback={
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
         <ellipse cx="24" cy="40" rx="19" ry="5" fill="#14532d" stroke="#052e16" strokeWidth="1.5" />
@@ -169,11 +170,12 @@ export const DockHomeIcon: React.FC<IconProps> = ({ size = 37 }) => (
   />
 );
 
-export const DockTeamIcon: React.FC<IconProps> = ({ size = 37 }) => (
+export const DockTeamIcon: React.FC<IconProps> = ({ size = 54 }) => (
   <TexturedAssetImg
     src={DOCK_ICON_ASSETS.lineup}
     width={size}
     height={size}
+    dropShadow="0 2px 3px rgba(0,0,0,0.45)"
     fallback={
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
         <rect x="8" y="14" width="32" height="14" rx="4" fill="#dc2626" stroke="#3b0712" strokeWidth="2" />
@@ -183,11 +185,12 @@ export const DockTeamIcon: React.FC<IconProps> = ({ size = 37 }) => (
   />
 );
 
-export const DockBagIcon: React.FC<IconProps> = ({ size = 37 }) => (
+export const DockBagIcon: React.FC<IconProps> = ({ size = 54 }) => (
   <TexturedAssetImg
     src={DOCK_ICON_ASSETS.bag}
     width={size}
     height={size}
+    dropShadow="0 2px 3px rgba(0,0,0,0.45)"
     fallback={
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
         <rect x="11" y="9" width="26" height="8" rx="4" fill="#94a3b8" stroke="#1e293b" strokeWidth="1.8" />
@@ -197,11 +200,12 @@ export const DockBagIcon: React.FC<IconProps> = ({ size = 37 }) => (
   />
 );
 
-export const DockCampaignIcon: React.FC<IconProps> = ({ size = 37 }) => (
+export const DockCampaignIcon: React.FC<IconProps> = ({ size = 54 }) => (
   <TexturedAssetImg
     src={DOCK_ICON_ASSETS.campaign}
     width={size}
     height={size}
+    dropShadow="0 2px 3px rgba(0,0,0,0.45)"
     fallback={
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
         <path d="M7 26L21 15L38 22L24 37L7 26Z" fill="#fef3c7" stroke="#451a03" strokeWidth="2" />
@@ -210,11 +214,12 @@ export const DockCampaignIcon: React.FC<IconProps> = ({ size = 37 }) => (
   />
 );
 
-export const DockDuelIcon: React.FC<IconProps> = ({ size = 37 }) => (
+export const DockDuelIcon: React.FC<IconProps> = ({ size = 54 }) => (
   <TexturedAssetImg
     src={DOCK_ICON_ASSETS.treasure}
     width={size}
     height={size}
+    dropShadow="0 2px 3px rgba(0,0,0,0.45)"
     fallback={
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
         <path d="M20 7L24 19L36 23L24 27L20 39L16 27L4 23L16 19L20 7Z" fill="#cbd5e1" stroke="#0f172a" strokeWidth="1.8" />
@@ -223,11 +228,12 @@ export const DockDuelIcon: React.FC<IconProps> = ({ size = 37 }) => (
   />
 );
 
-export const DockShopIcon: React.FC<IconProps> = ({ size = 37 }) => (
+export const DockShopIcon: React.FC<IconProps> = ({ size = 54 }) => (
   <TexturedAssetImg
     src={DOCK_ICON_ASSETS.shop}
     width={size}
     height={size}
+    dropShadow="0 2px 3px rgba(0,0,0,0.45)"
     fallback={
       <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
         <ellipse cx="24" cy="25" rx="15" ry="12.5" fill="#f59e0b" stroke="#451a03" strokeWidth="2" />
@@ -948,13 +954,13 @@ export const FloatSevenDayIcon: React.FC<IconProps> = ({ size = 42 }) => (
 
 export type SubStripKey = 'ninshu' | 'intel' | 'evolve' | 'dunjia' | 'soul' | 'temper' | 'train' | 'reincarnate';
 
-export const SubStripIcon: React.FC<{ kind: SubStripKey; size?: number }> = ({ kind, size = 27 }) => (
+export const SubStripIcon: React.FC<{ kind: SubStripKey; size?: number }> = ({ kind, size = 40 }) => (
   <TexturedAssetImg
     src={SUB_STRIP_ASSETS[kind]}
     alt={kind}
     width={size}
     height={size}
-    dropShadow="0 1px 3px rgba(0,0,0,0.65)"
+    dropShadow="0 2px 3px rgba(0,0,0,0.65)"
     fallback={
       <svg width={size} height={size} viewBox="0 0 28 28" fill="none">
         <circle cx="14" cy="14" r="10" fill="#a855f7" stroke="#fef08a" strokeWidth="1.4" />

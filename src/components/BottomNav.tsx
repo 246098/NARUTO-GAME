@@ -1,4 +1,5 @@
 import React from 'react';
+import { DOCK_BG_ASSETS } from '../data/homeAssets';
 import {
   DockBagIcon,
   DockCampaignIcon,
@@ -32,8 +33,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
       style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(6, 1fr)',
-        padding: '4px 4px 5px',
-        gap: 3,
+        alignItems: 'center',
+        height: 70,
+        padding: '0 4px',
+        gap: 2,
+        backgroundImage: `url(${DOCK_BG_ASSETS.bar})`,
+        backgroundSize: '100% 100%',
+        backgroundRepeat: 'no-repeat',
         zIndex: 25,
         flexShrink: 0,
       }}
@@ -48,26 +54,61 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
             className={`home-pressable ${isActive ? 'dock-active-slot' : ''}`}
             style={{
               position: 'relative',
+              height: '100%',
               background: 'transparent',
-              border: '1.5px solid transparent',
-              borderRadius: 9,
-              padding: '2px 2px 3px',
+              border: 'none',
+              padding: 0,
               display: 'flex',
-              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 0,
               cursor: 'pointer',
             }}
           >
-            <Icon size={37} />
-            <span
-              className="outline-gold"
+            {isActive && (
+              <img
+                src={DOCK_BG_ASSETS.activeSlot}
+                alt=""
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: '50%',
+                  width: 60,
+                  height: 60,
+                  transform: 'translate(-50%, -50%)',
+                  objectFit: 'contain',
+                  pointerEvents: 'none',
+                  userSelect: 'none',
+                  zIndex: 0,
+                }}
+              />
+            )}
+            <div
               style={{
-                fontSize: 12,
+                position: 'relative',
+                zIndex: 1,
+                marginTop: -6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              <Icon size={54} />
+            </div>
+            <span
+              className="dock-label-gold"
+              style={{
+                position: 'absolute',
+                bottom: 3,
+                left: 0,
+                right: 0,
+                textAlign: 'center',
+                zIndex: 2,
+                fontSize: 13.5,
                 fontWeight: 900,
                 lineHeight: 1.05,
-                marginTop: -4,
+                pointerEvents: 'none',
               }}
             >
               {item.label}
@@ -76,14 +117,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
               <span
                 style={{
                   position: 'absolute',
-                  top: 2,
-                  right: 6,
-                  width: 9,
-                  height: 9,
+                  top: 5,
+                  right: 5,
+                  width: 14,
+                  height: 14,
                   borderRadius: '50%',
-                  background: 'radial-gradient(circle at 30% 30%, #fca5a5, #dc2626 70%)',
-                  border: '1px solid #fff',
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.75)',
+                  background: 'radial-gradient(circle at 32% 30%, #ff8a8a 0%, #ef4444 48%, #b91c1c 100%)',
+                  border: '1.5px solid #ffffff',
+                  boxShadow: '0 1px 4px rgba(0,0,0,0.8)',
+                  zIndex: 3,
+                  pointerEvents: 'none',
                 }}
               />
             )}

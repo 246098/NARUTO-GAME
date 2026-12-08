@@ -35,7 +35,7 @@ import {
   SubStripIcon,
   SubStripKey,
 } from '../components/ClassicHomeIcons';
-import { SCENE_ASSETS } from '../data/homeAssets';
+import { SCENE_ASSETS, SUB_STRIP_BG_ASSET } from '../data/homeAssets';
 import { sound } from '../engine/sound';
 import { DanIcon, PeaceShieldIcon, PillIcon, RecruitTokenIcon } from '../components/GameIcons';
 
@@ -1022,22 +1022,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             left: 0,
             right: 0,
             bottom: 0,
-            height: 46,
-            background: 'linear-gradient(180deg, rgba(36, 20, 10, 0.84) 0%, rgba(16, 8, 4, 0.94) 100%)',
-            borderTop: '1.5px solid rgba(192, 147, 73, 0.6)',
+            height: 50,
+            backgroundColor: 'rgba(32, 18, 11, 0.88)',
+            backgroundImage: `url(${SUB_STRIP_BG_ASSET})`,
+            backgroundSize: '100% 100%',
+            backgroundRepeat: 'no-repeat',
             display: 'flex',
             alignItems: 'center',
             padding: '0 2px',
             zIndex: 8,
           }}
         >
-          <span className="outline-gold" style={{ fontSize: 15, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
+          <span className="outline-gold" style={{ fontSize: 13, fontWeight: 900, padding: '0 1px', flexShrink: 0 }}>
             ‹
           </span>
           <div
             style={{
               flex: 1,
               minWidth: 0,
+              height: '100%',
               display: 'grid',
               gridTemplateColumns: 'repeat(8, 1fr)',
               alignItems: 'center',
@@ -1049,24 +1052,50 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onClick={() => handleSubStripClick(item.key)}
                 className="home-pressable"
                 style={{
+                  position: 'relative',
+                  height: '100%',
                   background: 'transparent',
                   border: 'none',
-                  padding: '1px 0',
+                  padding: 0,
                   display: 'flex',
-                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: 0,
+                  cursor: 'pointer',
                 }}
               >
-                <SubStripIcon kind={item.key} size={27} />
-                <span className="outline-white" style={{ fontSize: 9.8, fontWeight: 800, lineHeight: 1.05 }}>
+                <div
+                  style={{
+                    position: 'relative',
+                    zIndex: 1,
+                    marginTop: -6,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  <SubStripIcon kind={item.key} size={40} />
+                </div>
+                <span
+                  className="sub-strip-label"
+                  style={{
+                    position: 'absolute',
+                    bottom: 1,
+                    left: 0,
+                    right: 0,
+                    textAlign: 'center',
+                    zIndex: 2,
+                    fontSize: 11.5,
+                    lineHeight: 1.05,
+                    pointerEvents: 'none',
+                  }}
+                >
                   {item.label}
                 </span>
               </button>
             ))}
           </div>
-          <span className="outline-gold" style={{ fontSize: 15, fontWeight: 900, padding: '0 2px', flexShrink: 0 }}>
+          <span className="outline-gold" style={{ fontSize: 13, fontWeight: 900, padding: '0 1px', flexShrink: 0 }}>
             ›
           </span>
         </div>
