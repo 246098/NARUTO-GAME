@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<functionConfig>
+	<functions>
+		<func>
+			<id>1</id>
+			<name>背包五行转换</name>
+			<opend>1</opend>
+		</func>
+		<func>
+			<id>2</id>
+			<name>背包传承</name>
+			<opend>1</opend>
+		</func>
+		<func>
+			<id>3</id>
+			<name>国战提示</name>
+			<opend>1</opend>
+		</func>
+		<func>
+			<id>4</id>
+			<name>注册CG</name>
+			<opend>0</opend>
+        </func>
+        <func>
+            <id>5</id>
+            <name>系统设置用户中心</name>
+            <opend>1</opend>
+        </func>
+        <func>
+            <id>6</id>
+            <name>边界碑</name>
+            <opend>1</opend>
+        </func>
+        <func>
+            <id>7</id>
+            <name>跨服战</name>
+            <opend>1</opend>
+        </func>
+	</functions>
+</functionConfig>

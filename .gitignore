@@ -6,3 +6,6 @@ tsconfig.tsbuildinfo
 .DS_Store
 __MACOSX/
 第一忍者/
+
+.workbuddy/
+asset-library/atlas/
