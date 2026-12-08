@@ -6,6 +6,7 @@ import {
   SUB_STRIP_ASSETS,
   SUB_STRIP_BG_ASSET,
   SubStripAssetKey,
+  VILLAGE_SEAL_ASSETS,
 } from '../../data/homeAssets';
 import { NINJAS, NINJA_MAP } from '../../data/ninjas';
 import { WAR_VILLAGES } from '../../data/nationalWar';
@@ -244,58 +245,58 @@ export function renderHomeScreen(
     ctx.drawImage(mvImg, (W - vw) / 2, stageBot - stageH * 0.3 - vh, vw, vh);
   }
 
-  // Layer 3: Semicircular Dark-Stone Arena Plaza with Pale Sandstone Outer Curb
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(W / 2, stageBot - 16, W * 0.64, stageH * 0.41, 0, Math.PI, Math.PI * 2);
-  ctx.lineTo(W, stageBot);
-  ctx.lineTo(0, stageBot);
-  ctx.closePath();
-  const plazaGrad = ctx.createRadialGradient(W / 2, stageBot - 55, 16, W / 2, stageBot - 55, W * 0.62);
-  plazaGrad.addColorStop(0, '#6d5b4d');
-  plazaGrad.addColorStop(0.5, '#4a3d33');
-  plazaGrad.addColorStop(1, '#261e19');
-  ctx.fillStyle = plazaGrad;
-  ctx.fill();
-  ctx.lineWidth = 4.5;
-  ctx.strokeStyle = '#d5c7ab';
-  ctx.stroke();
-
-  // Concentric stone rings & crimson magic circle
-  ctx.strokeStyle = 'rgba(154, 137, 118, 0.45)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(W / 2, stageBot - 56, W * 0.49, stageH * 0.29, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.ellipse(W / 2, stageBot - 56, W * 0.31, stageH * 0.18, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(239, 68, 68, 0.62)';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.ellipse(W / 2, stageBot - 68, 86, 46, 0, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
+  // Layer 3: Original APK Stone Arena Plaza Disc
+  const plazaImg = surface.loadImage(SCENE_ASSETS.plazaDisc);
+  if (plazaImg) {
+    const ph = stageH * 0.42;
+    ctx.drawImage(plazaImg, -W * 0.02, stageBot - ph, W * 1.04, ph);
+  } else {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(W / 2, stageBot - 16, W * 0.64, stageH * 0.41, 0, Math.PI, Math.PI * 2);
+    ctx.lineTo(W, stageBot);
+    ctx.lineTo(0, stageBot);
+    ctx.closePath();
+    const plazaGrad = ctx.createRadialGradient(W / 2, stageBot - 55, 16, W / 2, stageBot - 55, W * 0.62);
+    plazaGrad.addColorStop(0, '#6d5b4d');
+    plazaGrad.addColorStop(0.5, '#4a3d33');
+    plazaGrad.addColorStop(1, '#261e19');
+    ctx.fillStyle = plazaGrad;
+    ctx.fill();
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = '#d5c7ab';
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Left & Right Edge Cropped Monuments
-  fillRoundRect(ctx, -10, stageBot - stageH * 0.42, 54, 88, 12, '#8b9676', '#262c1c', 2);
-  drawOutlineText(ctx, '行', 15, stageBot - stageH * 0.34, { size: 15, color: '#2e3522', strokeColor: '#d9dec8' });
+  const steleImg = surface.loadImage(BUILDING_ASSETS.stele);
+  if (steleImg) {
+    ctx.drawImage(steleImg, -8, stageBot - stageH * 0.42, 108, 112);
+  } else {
+    fillRoundRect(ctx, -10, stageBot - stageH * 0.42, 54, 88, 12, '#8b9676', '#262c1c', 2);
+    drawOutlineText(ctx, '行', 15, stageBot - stageH * 0.34, { size: 15, color: '#2e3522', strokeColor: '#d9dec8' });
+  }
   addHitBox(hits, 'edge_stele', 0, stageBot - stageH * 0.42, 48, 88, () =>
     app.navigate('social', { socialSubTab: 'border' })
   );
 
-  fillRoundRect(ctx, W - 56, stageBot - stageH * 0.41, 68, 82, 8, '#b91c1c', '#fde047', 2);
-  fillRoundRect(ctx, W - 50, stageBot - stageH * 0.35, 22, 22, 11, '#fffbeb', '#451a03', 1.5);
-  ctx.font = `900 12px ${FONT_FAMILY}`;
-  ctx.fillStyle = '#29160a';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('跨', W - 39, stageBot - stageH * 0.35 + 11.5);
-  fillRoundRect(ctx, W - 34, stageBot - stageH * 0.38, 36, 36, 18, '#fbbf24', '#991b1b', 2.5);
-  ctx.font = `900 17px ${FONT_FAMILY}`;
-  ctx.fillStyle = '#1f1203';
-  ctx.fillText('武', W - 16, stageBot - stageH * 0.38 + 18.5);
+  const dojoImg = surface.loadImage(BUILDING_ASSETS.dojo);
+  if (dojoImg) {
+    ctx.drawImage(dojoImg, W - 112, stageBot - stageH * 0.41, 118, 106);
+  } else {
+    fillRoundRect(ctx, W - 56, stageBot - stageH * 0.41, 68, 82, 8, '#b91c1c', '#fde047', 2);
+    fillRoundRect(ctx, W - 50, stageBot - stageH * 0.35, 22, 22, 11, '#fffbeb', '#451a03', 1.5);
+    ctx.font = `900 12px ${FONT_FAMILY}`;
+    ctx.fillStyle = '#29160a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('跨', W - 39, stageBot - stageH * 0.35 + 11.5);
+    fillRoundRect(ctx, W - 34, stageBot - stageH * 0.38, 36, 36, 18, '#fbbf24', '#991b1b', 2.5);
+    ctx.font = `900 17px ${FONT_FAMILY}`;
+    ctx.fillStyle = '#1f1203';
+    ctx.fillText('武', W - 16, stageBot - stageH * 0.38 + 18.5);
+  }
   addHitBox(hits, 'edge_arena', W - 56, stageBot - stageH * 0.41, 56, 82, () =>
     app.navigate('social', { socialSubTab: 'cross' })
   );
@@ -309,12 +310,6 @@ export function renderHomeScreen(
   const mansionImg = surface.loadImage(BUILDING_ASSETS.mansion);
   if (mansionImg) {
     ctx.drawImage(mansionImg, mansionX, mansionY, mansionW, mansionH);
-    fillRoundRect(ctx, W / 2 - 15, mansionY + mansionH * 0.35, 30, 22, 5, '#ffffff', '#3b1d07', 2);
-    ctx.font = `900 16px ${FONT_FAMILY}`;
-    ctx.fillStyle = '#111827';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('宅', W / 2, mansionY + mansionH * 0.35 + 11.5);
   } else {
     drawMansionVector(ctx, W / 2, mansionBot, 1, now);
   }
@@ -339,16 +334,16 @@ export function renderHomeScreen(
     ctx.translate(cx, cy);
     if (pressed) ctx.scale(0.91, 0.91);
     if (img) {
-      ctx.drawImage(img, -size / 2, -size / 2, size, isOrg ? size * 0.88 : size);
+      ctx.drawImage(img, -size / 2, -size / 2, size, isOrg ? size * 0.92 : size);
     } else {
       fillRoundRect(ctx, -size / 2, -size / 2, size, size, size / 2, '#991b1b', '#fbbf24', 1.6);
+      drawOutlineText(ctx, label, 0, size * 0.34, {
+        size: isOrg ? 18 : 15,
+        color: isOrg ? '#ffae38' : '#fde047',
+        strokeColor: '#2b0c04',
+        lineWidth: 3.4,
+      });
     }
-    drawOutlineText(ctx, label, 0, size * 0.34, {
-      size: isOrg ? 18 : 15,
-      color: isOrg ? '#ffae38' : '#fde047',
-      strokeColor: '#2b0c04',
-      lineWidth: 3.4,
-    });
     ctx.restore();
     addHitBox(hits, id, cx - size / 2, cy - size / 2, size, size + 8, onTap);
   };
@@ -359,7 +354,7 @@ export function renderHomeScreen(
     '夺宝',
     W * 0.275,
     stageBot - stageH * 0.275,
-    56,
+    62,
     false,
     () => app.navigate('treasure', { treasureSubTab: 'snatch' })
   );
@@ -369,7 +364,7 @@ export function renderHomeScreen(
     '组织',
     W * 0.5,
     stageBot - stageH * 0.295,
-    78,
+    84,
     true,
     () => app.navigate('social', { socialSubTab: 'org' })
   );
@@ -379,7 +374,7 @@ export function renderHomeScreen(
     '国战',
     W * 0.725,
     stageBot - stageH * 0.275,
-    56,
+    62,
     false,
     () => app.navigate('war')
   );
@@ -389,7 +384,7 @@ export function renderHomeScreen(
     '闯关',
     W * 0.15,
     stageBot - stageH * 0.165,
-    50,
+    56,
     false,
     () => app.navigate('campaign')
   );
@@ -399,7 +394,7 @@ export function renderHomeScreen(
     '竞技',
     W * 0.85,
     stageBot - stageH * 0.165,
-    50,
+    56,
     false,
     () => app.navigate('treasure', { treasureSubTab: 'arena' })
   );
@@ -408,20 +403,25 @@ export function renderHomeScreen(
   const sealCy = stageBot - stageH * 0.145;
   const sealPressed = app.pressedHitId === 'plaza_village_seal';
   const kanji = village?.kanji ?? '火';
+  const sealImg = surface.loadImage(VILLAGE_SEAL_ASSETS[kanji] ?? BUILDING_ASSETS.villageSealBase);
   ctx.save();
   ctx.translate(W / 2, sealCy);
   if (sealPressed) ctx.scale(0.91, 0.91);
-  ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  ctx.arc(0, 2, 26, 0.3, Math.PI * 1.85);
-  ctx.stroke();
-  drawOutlineText(ctx, kanji, 0, 2, {
-    size: 44,
-    color: '#fb923c',
-    strokeColor: '#3b0703',
-    lineWidth: 5.5,
-  });
+  if (sealImg) {
+    ctx.drawImage(sealImg, -46, -46, 92, 92);
+  } else {
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(0, 2, 26, 0.3, Math.PI * 1.85);
+    ctx.stroke();
+    drawOutlineText(ctx, kanji, 0, 2, {
+      size: 44,
+      color: '#fb923c',
+      strokeColor: '#3b0703',
+      lineWidth: 5.5,
+    });
+  }
   ctx.restore();
   addHitBox(hits, 'plaza_village_seal', W / 2 - 44, sealCy - 32, 88, 64, () => app.navigate('war'));
 
@@ -430,16 +430,15 @@ export function renderHomeScreen(
     id: 'sky_rank',
     x: 6,
     y: stageY + 4,
-    w: 42,
-    h: 42,
+    w: 44,
+    h: 44,
     bg: '#0284c7',
     glyph: '榜',
     asset: FLOAT_ICON_ASSETS.rank,
-    overlayText: '榜',
     onTap: () => app.navigate('events', { eventsSubTab: 'ranks' }),
   });
 
-  // Top-right 5 icons: EXP, 每日奖励, 交易(tile), 继承(tile), 活动
+  // Top-right 5 icons: EXP, 每日奖励, 交易, 继承, 活动
   const rightTopIcons = [
     {
       id: 'sky_exp',
@@ -447,105 +446,83 @@ export function renderHomeScreen(
       bg: '#7e22ce',
       glyph: 'EXP',
       asset: FLOAT_ICON_ASSETS.exp,
-      overlayText: 'EXP',
       badge: false,
-      tileLabel: undefined as string | undefined,
       onTap: () => app.navigate('pve', { pveSubTab: 'tower' }),
     },
     {
       id: 'sky_daily',
-      label: checkedInToday ? '已领奖' : '每日奖励',
+      label: checkedInToday ? '已领' : '',
       bg: '#b45309',
       glyph: '奖',
       asset: FLOAT_ICON_ASSETS.daily,
       badge: !checkedInToday,
-      tileLabel: undefined as string | undefined,
       onTap: () => app.navigate('events', { eventsSubTab: 'welfare' }),
     },
     {
       id: 'sky_trade',
       label: '',
       bg: '#641215',
-      glyph: '⚖',
-      asset: '',
+      glyph: '交易',
+      asset: FLOAT_ICON_ASSETS.trade,
       badge: false,
-      tileLabel: '交易',
       onTap: () => app.navigate('pve', { pveSubTab: 'secret' }),
     },
     {
       id: 'sky_inherit',
       label: '',
       bg: '#641215',
-      glyph: '↻',
-      asset: '',
+      glyph: '继承',
+      asset: FLOAT_ICON_ASSETS.inherit,
       badge: false,
-      tileLabel: '继承',
       onTap: () => app.navigate('cultivate', { cultivateSubTab: 'inherit' }),
     },
     {
       id: 'sky_activity',
-      label: '活动',
+      label: '',
       bg: '#d97706',
-      glyph: '礼',
+      glyph: '活动',
       asset: FLOAT_ICON_ASSETS.event,
       badge: true,
-      tileLabel: undefined as string | undefined,
       onTap: () => app.navigate('events', { eventsSubTab: 'monthCard' }),
     },
   ];
   rightTopIcons.forEach((ic, idx) => {
     const ix = W - 216 + idx * 42;
-    if (ic.tileLabel) {
-      fillRoundRect(ctx, ix, stageY + 4, 38, 38, 8, '#641215', '#e6c496', 1.4);
-      drawOutlineText(ctx, ic.glyph, ix + 19, stageY + 17, { size: 15, color: '#fffbeb' });
-      drawOutlineText(ctx, ic.tileLabel, ix + 19, stageY + 34, { size: 9.5, color: '#ffffff' });
-      addHitBox(hits, ic.id, ix, stageY + 4, 38, 38, ic.onTap);
-    } else {
-      drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
-        id: ic.id,
-        x: ix,
-        y: stageY + 4,
-        w: 38,
-        h: 38,
-        bg: ic.bg,
-        glyph: ic.glyph,
-        asset: ic.asset,
-        overlayText: ic.overlayText,
-        label: ic.label,
-        badge: ic.badge,
-        onTap: ic.onTap,
-      });
-    }
+    drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
+      id: ic.id,
+      x: ix,
+      y: stageY + 4,
+      w: 40,
+      h: 40,
+      bg: ic.bg,
+      glyph: ic.glyph,
+      asset: ic.asset,
+      label: ic.label,
+      badge: ic.badge,
+      onTap: ic.onTap,
+    });
   });
 
   // Left Edge Vertical Column
   const leftCol = [
     { id: 'left_chest', bg: '#581c87', glyph: '宝', asset: FLOAT_ICON_ASSETS.chest, badge: true, onTap: () => app.navigate('events', { eventsSubTab: 'limited' }) },
-    { id: 'left_super', bg: '#2e1065', glyph: '超忍', asset: '', badge: true, onTap: () => app.navigate('pve', { pveSubTab: 'super' }) },
+    { id: 'left_super', bg: '#2e1065', glyph: '超忍', asset: FLOAT_ICON_ASSETS.superNinja, badge: true, onTap: () => app.navigate('pve', { pveSubTab: 'super' }) },
     { id: 'left_wheel', bg: '#0c4a6e', glyph: '转盘', asset: FLOAT_ICON_ASSETS.wheel, badge: true, onTap: () => app.navigate('events', { eventsSubTab: 'games' }) },
   ];
   leftCol.forEach((ic, idx) => {
     const iy = stageY + 56 + idx * 48;
-    if (ic.id === 'left_super') {
-      fillRoundRect(ctx, 6, iy, 40, 40, 8, '#2e1065', '#facc15', 1.8);
-      drawOutlineText(ctx, '超', 26, iy + 13, { size: 15, color: '#fde047' });
-      drawOutlineText(ctx, '忍', 26, iy + 29, { size: 15, color: '#fde047' });
-      drawRedDot(ctx, 43, iy + 3);
-      addHitBox(hits, ic.id, 6, iy, 40, 40, ic.onTap);
-    } else {
-      drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
-        id: ic.id,
-        x: 6,
-        y: iy,
-        w: 40,
-        h: 40,
-        bg: ic.bg,
-        glyph: ic.glyph,
-        asset: ic.asset,
-        badge: ic.badge,
-        onTap: ic.onTap,
-      });
-    }
+    drawSkyIconBox(ctx, surface, hits, app.pressedHitId, {
+      id: ic.id,
+      x: 6,
+      y: iy,
+      w: 42,
+      h: 42,
+      bg: ic.bg,
+      glyph: ic.glyph,
+      asset: ic.asset,
+      badge: ic.badge,
+      onTap: ic.onTap,
+    });
   });
 
   // Right Edge Vertical Column
@@ -553,12 +530,11 @@ export function renderHomeScreen(
     id: 'right_7day',
     x: W - 46,
     y: stageY + 54,
-    w: 40,
+    w: 44,
     h: 40,
     bg: '#4338ca',
     glyph: '七日',
     asset: FLOAT_ICON_ASSETS.sevenDay,
-    label: '七日目标',
     onTap: () => app.navigate('events', { eventsSubTab: 'welfare' }),
   });
 
@@ -598,8 +574,8 @@ export function renderHomeScreen(
     }
   }
 
-  // 4. Horizontal 8-Icon Sub-Feature Strip (50px)
-  const stripH = 50;
+  // 4. Horizontal 8-Icon Sub-Feature Strip (48px)
+  const stripH = 48;
   const stripY = stageBot - stripH;
   const stripBgImg = surface.loadImage(SUB_STRIP_BG_ASSET);
   if (stripBgImg) {
@@ -614,8 +590,8 @@ export function renderHomeScreen(
     ctx.fillRect(0, stripY, W, 1.5);
   }
 
-  drawOutlineText(ctx, '‹', 6, stripY + 25, { size: 13, color: '#fde047' });
-  drawOutlineText(ctx, '›', W - 6, stripY + 25, { size: 13, color: '#fde047' });
+  drawOutlineText(ctx, '‹', 6, stripY + 24, { size: 13, color: '#fde047' });
+  drawOutlineText(ctx, '›', W - 6, stripY + 24, { size: 13, color: '#fde047' });
 
   const subItemW = (W - 22) / 8;
   SUB_STRIP_ITEMS.forEach((item, idx) => {
@@ -624,21 +600,23 @@ export function renderHomeScreen(
     const pressed = app.pressedHitId === hitId;
     const subImg = surface.loadImage(SUB_STRIP_ASSETS[item.key]);
     ctx.save();
-    ctx.translate(ix, stripY + 21);
+    ctx.translate(ix, stripY + 24);
     if (pressed) ctx.scale(0.9, 0.9);
     if (subImg) {
-      ctx.drawImage(subImg, -20, -20, 40, 40);
+      ctx.drawImage(subImg, -22, -22, 44, 44);
     } else {
       fillRoundRect(ctx, -12, -12, 24, 24, 6, item.color, '#fef08a', 1);
       drawOutlineText(ctx, item.label[0], 0, 0.5, { size: 11 });
     }
     ctx.restore();
-    drawOutlineText(ctx, item.label, ix, stripY + 41, {
-      size: 11.5,
-      color: '#ffffff',
-      strokeColor: '#120703',
-      lineWidth: 3.0,
-    });
+    if (!subImg) {
+      drawOutlineText(ctx, item.label, ix, stripY + 41, {
+        size: 11.5,
+        color: '#ffffff',
+        strokeColor: '#120703',
+        lineWidth: 3.0,
+      });
+    }
     addHitBox(hits, hitId, 11 + idx * subItemW, stripY, subItemW, stripH, () => {
       if (item.key === 'ninshu') app.navigate('cultivate', { cultivateSubTab: 'gates' });
       else if (item.key === 'intel') app.setHomeModal('feed');
@@ -694,21 +672,8 @@ function drawSkyIconBox(
   ctx.save();
   ctx.translate(cx, cy);
   if (pressed) ctx.scale(0.91, 0.91);
-  if (opts.id === 'sky_exp') {
-    fillRoundRect(ctx, -opts.w / 2, -opts.h / 2, opts.w, opts.h, 8, '#6b21a8', '#facc15', 1.8);
-  }
   if (img) {
-    const drawS = opts.id === 'sky_exp' ? opts.w - 8 : opts.w;
-    ctx.drawImage(img, -drawS / 2, -drawS / 2, drawS, drawS);
-    if (opts.overlayText) {
-      if (opts.overlayText === '榜') {
-        drawOutlineText(ctx, '榜', 0, 2, { size: 14, color: '#1e3a8a', strokeColor: '#ffffff', lineWidth: 2 });
-      } else if (opts.overlayText === 'EXP') {
-        drawOutlineText(ctx, 'EXP', -6, -11, { size: 9, color: '#ffffff' });
-      } else {
-        drawOutlineText(ctx, opts.overlayText, 0, opts.h / 2 - 5, { size: 9.5, color: '#fde047' });
-      }
-    }
+    ctx.drawImage(img, -opts.w / 2, -opts.h / 2, opts.w, opts.h);
   } else {
     fillRoundRect(ctx, -opts.w / 2, -opts.h / 2, opts.w, opts.h, 8, opts.bg, '#fbbf24', 1.8);
     drawOutlineText(ctx, opts.glyph, 0, 0, {

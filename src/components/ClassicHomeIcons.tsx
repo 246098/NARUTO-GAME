@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import {
+  BUILDING_ASSETS,
   DOCK_ICON_ASSETS,
   FLOAT_ICON_ASSETS,
   PORTAL_ASSETS,
   STATION_META,
   SUB_STRIP_ASSETS,
+  VILLAGE_SEAL_ASSETS,
 } from '../data/homeAssets';
 
 interface IconProps {
@@ -251,7 +253,6 @@ const StationBuildingSprite: React.FC<{
 }> = ({ stationId, width, fallback }) => {
   const meta = STATION_META.find((s) => s.id === stationId)!;
   const h = Math.round(width * 0.96);
-  const plaqueLabel = meta.shortLabel;
   return (
     <div style={{ position: 'relative', width, height: h, pointerEvents: 'none' }}>
       <TexturedAssetImg
@@ -262,73 +263,6 @@ const StationBuildingSprite: React.FC<{
         dropShadow="0 6px 10px rgba(0,0,0,0.52)"
         fallback={fallback}
       />
-      {stationId === 'mansion' ? (
-        /* Classic cream-white & gold diamond-scroll gable plaque with bold black "宅" */
-        <div
-          style={{
-            position: 'absolute',
-            left: '48%',
-            top: '42%',
-            transform: 'translate(-50%, -50%)',
-            pointerEvents: 'none',
-          }}
-        >
-          <svg width={Math.round(width * 0.28)} height={Math.round(width * 0.24)} viewBox="0 0 54 44" fill="none">
-            <path
-              d="M27 3L50 17L42 40H12L4 17L27 3Z"
-              fill="#fffdf5"
-              stroke="#3b1d07"
-              strokeWidth="2.6"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M27 7L45 18L39 36H15L9 18L27 7Z"
-              fill="#ffffff"
-              stroke="#60a5fa"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-            <text
-              x="27"
-              y="28.5"
-              textAnchor="middle"
-              fill="#111827"
-              fontSize="22"
-              fontWeight="900"
-              style={{ fontFamily: '"PingFang SC", "Microsoft YaHei", serif' }}
-            >
-              宅
-            </text>
-          </svg>
-        </div>
-      ) : (
-        <div
-          style={{
-            position: 'absolute',
-            left: '50%',
-            top: meta.plaqueTop,
-            transform: 'translate(-50%, -50%)',
-            padding: plaqueLabel.length === 1 ? '1px 8px' : '1px 6px',
-            borderRadius: 5,
-            background: 'linear-gradient(180deg, #fffbeb 0%, #fde68a 100%)',
-            border: '1.5px solid #b45309',
-            boxShadow: '0 2px 5px rgba(0,0,0,0.55), inset 0 1px 0 #ffffff',
-            lineHeight: 1.15,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <span
-            style={{
-              fontSize: Math.max(11, Math.round(width * 0.095)),
-              fontWeight: 900,
-              color: meta.plaqueTextColor,
-              textShadow: '0 1px 0 rgba(255,255,255,0.85)',
-            }}
-          >
-            {plaqueLabel}
-          </span>
-        </div>
-      )}
     </div>
   );
 };
@@ -384,87 +318,40 @@ export const HomeRelicAltarSvg: React.FC<{ width?: number }> = ({ width = 142 })
   />
 );
 
-/* Left-edge cropped ancient monument + brazier flame matching reference */
+/* Left-edge cropped ancient monument matching original APK stele sprite */
 export const HomeLeftEdgeMonument: React.FC = () => (
-  <svg width="96" height="124" viewBox="0 0 96 124" fill="none" style={{ display: 'block', pointerEvents: 'none' }}>
-    <defs>
-      <linearGradient id="leftStoneMain" x1="0" y1="12" x2="58" y2="118" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#a7b192" />
-        <stop offset="55%" stopColor="#7c8767" />
-        <stop offset="100%" stopColor="#4c553e" />
-      </linearGradient>
-      <linearGradient id="leftStoneRing" x1="-6" y1="30" x2="36" y2="82" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#eef2df" />
-        <stop offset="55%" stopColor="#c7cfb5" />
-        <stop offset="100%" stopColor="#848f70" />
-      </linearGradient>
-      <linearGradient id="leftBrazierFlame" x1="66" y1="53" x2="66" y2="79" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#fef08a" />
-        <stop offset="52%" stopColor="#f97316" />
-        <stop offset="100%" stopColor="#dc2626" />
-      </linearGradient>
-    </defs>
-    {/* Stone arch & monument slab */}
-    <path d="M0 10L44 22L60 58V118H0V10Z" fill="url(#leftStoneMain)" stroke="#23281b" strokeWidth="2.2" />
-    <path d="M0 24L33 34L45 64V118H0V24Z" fill="#9da788" fillOpacity="0.6" stroke="#37402a" strokeWidth="1.4" />
-    {/* Circular stone emblem */}
-    <circle cx="14" cy="57" r="27" fill="url(#leftStoneRing)" stroke="#323926" strokeWidth="2.4" />
-    <circle cx="14" cy="57" r="19" fill="#8f9a7d" stroke="#454e36" strokeWidth="1.6" />
-    <text x="12" y="63" textAnchor="middle" fill="#262c1c" fontSize="19" fontWeight="900">
-      行
-    </text>
-    {/* Stone plinth & flame brazier */}
-    <path d="M40 86H74L84 119H30L40 86Z" fill="#636b52" stroke="#22271b" strokeWidth="1.8" />
-    <path d="M45 86H70L75 94H42L45 86Z" fill="#8f987b" />
-    <path d="M48 76H76L72 90H52L48 76Z" fill="#7c4a26" stroke="#2d1708" strokeWidth="1.6" />
-    <path
-      d="M66 53C73 60 77 67 74 76C70 80 60 80 58 74C56 67 62 63 60 56C63 59 65 57 66 53Z"
-      fill="url(#leftBrazierFlame)"
-      stroke="#9a3412"
-      strokeWidth="1.2"
-    />
-  </svg>
+  <TexturedAssetImg
+    src={BUILDING_ASSETS.stele}
+    alt="忍界碑"
+    width={108}
+    height={112}
+    dropShadow="0 4px 8px rgba(0,0,0,0.55)"
+    fallback={
+      <svg width="96" height="124" viewBox="0 0 96 124" fill="none" style={{ display: 'block', pointerEvents: 'none' }}>
+        <path d="M0 10L44 22L60 58V118H0V10Z" fill="#7c8767" stroke="#23281b" strokeWidth="2.2" />
+        <circle cx="14" cy="57" r="27" fill="#c7cfb5" stroke="#323926" strokeWidth="2.4" />
+        <text x="12" y="63" textAnchor="middle" fill="#262c1c" fontSize="19" fontWeight="900">界</text>
+      </svg>
+    }
+  />
 );
 
-/* Right-edge cropped martial arena pavilion with striped flags, "跨" tag & "武" medallion */
+/* Right-edge cropped martial arena pavilion matching original APK dojo sprite */
 export const HomeRightEdgeArena: React.FC = () => (
-  <svg width="108" height="130" viewBox="0 0 108 130" fill="none" style={{ display: 'block', pointerEvents: 'none' }}>
-    <defs>
-      <linearGradient id="arenaRedWall" x1="16" y1="45" x2="104" y2="120" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#dc2626" />
-        <stop offset="60%" stopColor="#991b1b" />
-        <stop offset="100%" stopColor="#5f0f0f" />
-      </linearGradient>
-      <linearGradient id="arenaGoldTrim" x1="4" y1="32" x2="104" y2="64" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#fef08a" />
-        <stop offset="55%" stopColor="#f59e0b" />
-        <stop offset="100%" stopColor="#b45309" />
-      </linearGradient>
-    </defs>
-    {/* Diagonal striped dojo banners */}
-    <path d="M24 10L44 16L40 48L20 40L24 10Z" fill="#f8fafc" stroke="#1e293b" strokeWidth="1.6" />
-    <path d="M23 20L42 26L41 34L22 28Z" fill="#b91c1c" />
-    <path d="M54 4L74 10L70 44L50 36L54 4Z" fill="#e0f2fe" stroke="#1e293b" strokeWidth="1.6" />
-    <path d="M53 16L72 22L71 30L52 24Z" fill="#1d4ed8" />
-    {/* Pavilion roof & crimson wall */}
-    <path d="M12 56L56 34L108 42V120H18L12 56Z" fill="url(#arenaRedWall)" stroke="#450a0a" strokeWidth="2.2" />
-    <path d="M6 58L56 30L108 38L108 52L56 44L10 66L6 58Z" fill="url(#arenaGoldTrim)" stroke="#5c2806" strokeWidth="1.8" />
-    {/* White "跨" seal tag */}
-    <circle cx="34" cy="84" r="14.5" fill="#fffbeb" stroke="#451a03" strokeWidth="2" />
-    <circle cx="34" cy="84" r="11.5" fill="#fef3c7" stroke="#b45309" strokeWidth="0.9" />
-    <text x="34" y="89.5" textAnchor="middle" fill="#29160a" fontSize="14.5" fontWeight="900">
-      跨
-    </text>
-    {/* Large red-rimmed golden "武" medallion */}
-    <circle cx="86" cy="76" r="24.5" fill="url(#arenaGoldTrim)" stroke="#7f1d1d" strokeWidth="3.8" />
-    <circle cx="86" cy="76" r="18.5" fill="#fef08a" stroke="#b45309" strokeWidth="1.3" />
-    <text x="86" y="84.5" textAnchor="middle" fill="#1f1203" fontSize="22" fontWeight="900">
-      武
-    </text>
-    {/* Torch on left plinth */}
-    <rect x="14" y="89" width="5" height="22" fill="#78350f" stroke="#291204" strokeWidth="1.2" />
-    <path d="M16.5 74C20 78 22 83 19.5 87C17.5 89 14.5 89 13.5 86C12.5 82 15 78 16.5 74Z" fill="#f97316" stroke="#9a3412" strokeWidth="1" />
-  </svg>
+  <TexturedAssetImg
+    src={BUILDING_ASSETS.dojo}
+    alt="跨服演武馆"
+    width={118}
+    height={106}
+    dropShadow="0 4px 8px rgba(0,0,0,0.55)"
+    fallback={
+      <svg width="108" height="130" viewBox="0 0 108 130" fill="none" style={{ display: 'block', pointerEvents: 'none' }}>
+        <path d="M12 56L56 34L108 42V120H18L12 56Z" fill="#991b1b" stroke="#450a0a" strokeWidth="2.2" />
+        <circle cx="86" cy="76" r="24.5" fill="#fbbf24" stroke="#7f1d1d" strokeWidth="3.8" />
+        <text x="86" y="84.5" textAnchor="middle" fill="#1f1203" fontSize="22" fontWeight="900">武</text>
+      </svg>
+    }
+  />
 );
 
 export const PlazaRingTrackSvg: React.FC<{ angleDeg: number }> = ({ angleDeg }) => {
@@ -589,6 +476,7 @@ export const PlazaVillageSealSvg: React.FC<{ kanji?: string; color?: string; siz
   color,
   size = 94,
 }) => {
+  const sealSrc = VILLAGE_SEAL_ASSETS[kanji] ?? BUILDING_ASSETS.villageSealBase;
   const pal = VILLAGE_SEAL_PALETTE[kanji] ?? {
     top: '#fef08a',
     mid: color ?? '#fb923c',
@@ -601,72 +489,58 @@ export const PlazaVillageSealSvg: React.FC<{ kanji?: string; color?: string; siz
   const h = Math.round(size * 0.88);
 
   return (
-    <div style={{ position: 'relative', width: w, height: h, pointerEvents: 'none' }}>
-      <svg
-        width={w}
-        height={h}
-        viewBox="0 0 118 88"
-        fill="none"
-        style={{ display: 'block', filter: `drop-shadow(0 0 8px ${pal.glow})` }}
-      >
-        <defs>
-          <linearGradient id={gradId} x1="59" y1="16" x2="59" y2="70" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor={pal.top} />
-            <stop offset="45%" stopColor={pal.mid} />
-            <stop offset="100%" stopColor={pal.bot} />
-          </linearGradient>
-        </defs>
-        {/* Konoha leaf swirl silhouette embedded on dark stone plaza */}
-        <path
-          d="M14 58L28 46C28 28 44 16 64 18C84 20 96 34 94 50C92 64 78 72 60 72C42 72 30 62 32 48C34 36 46 30 58 32C68 34 74 42 70 50C67 56 58 58 53 54"
-          stroke="#ef4444"
-          strokeOpacity="0.82"
-          strokeWidth="3.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="rgba(185, 28, 28, 0.14)"
-        />
-        <path
-          d="M92 28L104 22L97 34"
-          stroke="#ef4444"
-          strokeOpacity="0.85"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Thick dark outline behind kanji */}
-        <text
-          x="59"
-          y="63"
-          textAnchor="middle"
-          fill={pal.stroke}
-          fontSize="50"
-          fontWeight="900"
-          stroke={pal.stroke}
-          strokeWidth="7"
-          strokeLinejoin="round"
-          paintOrder="stroke"
-          style={{ fontFamily: '"PingFang SC", "Microsoft YaHei", serif' }}
-        >
-          {kanji}
-        </text>
-        {/* Gradient fill */}
-        <text
-          x="59"
-          y="63"
-          textAnchor="middle"
-          fill={`url(#${gradId})`}
-          fontSize="50"
-          fontWeight="900"
-          stroke="#fffbeb"
-          strokeOpacity="0.45"
-          strokeWidth="0.9"
-          style={{ fontFamily: '"PingFang SC", "Microsoft YaHei", serif' }}
-        >
-          {kanji}
-        </text>
-      </svg>
-    </div>
+    <TexturedAssetImg
+      src={sealSrc}
+      alt={kanji}
+      width={size}
+      height={size}
+      dropShadow={`0 0 10px ${pal.glow}`}
+      fallback={
+        <div style={{ position: 'relative', width: w, height: h, pointerEvents: 'none' }}>
+          <svg
+            width={w}
+            height={h}
+            viewBox="0 0 118 88"
+            fill="none"
+            style={{ display: 'block', filter: `drop-shadow(0 0 8px ${pal.glow})` }}
+          >
+            <defs>
+              <linearGradient id={gradId} x1="59" y1="16" x2="59" y2="70" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor={pal.top} />
+                <stop offset="45%" stopColor={pal.mid} />
+                <stop offset="100%" stopColor={pal.bot} />
+              </linearGradient>
+            </defs>
+            <text
+              x="59"
+              y="63"
+              textAnchor="middle"
+              fill={pal.stroke}
+              fontSize="50"
+              fontWeight="900"
+              stroke={pal.stroke}
+              strokeWidth="7"
+              strokeLinejoin="round"
+              paintOrder="stroke"
+              style={{ fontFamily: '"PingFang SC", "Microsoft YaHei", serif' }}
+            >
+              {kanji}
+            </text>
+            <text
+              x="59"
+              y="63"
+              textAnchor="middle"
+              fill={`url(#${gradId})`}
+              fontSize="50"
+              fontWeight="900"
+              style={{ fontFamily: '"PingFang SC", "Microsoft YaHei", serif' }}
+            >
+              {kanji}
+            </text>
+          </svg>
+        </div>
+      }
+    />
   );
 };
 
@@ -677,39 +551,24 @@ export const PlazaFireSealSvg: React.FC<IconProps> = ({ size = 94 }) => (
 /* ==================== Floating Sky Activity Icons ==================== */
 
 export const FloatRankIcon: React.FC<IconProps> = ({ size = 46 }) => (
-  <div style={{ position: 'relative', width: size, height: size, pointerEvents: 'none' }}>
-    <TexturedAssetImg
-      src={FLOAT_ICON_ASSETS.rank}
-      width={size}
-      height={size}
-      dropShadow="0 2px 5px rgba(0,0,0,0.55)"
-      fallback={
-        <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
-          <path d="M12 10L34 14L28 40L8 34L12 10Z" fill="#0284c7" stroke="#0f172a" strokeWidth="2" />
-        </svg>
-      }
-    />
-    <span
-      style={{
-        position: 'absolute',
-        left: '48%',
-        top: '56%',
-        transform: 'translate(-50%, -50%) rotate(10deg)',
-        fontSize: Math.round(size * 0.36),
-        fontWeight: 900,
-        color: '#1e3a8a',
-        textShadow: '0 1px 0 rgba(255,255,255,0.9)',
-        lineHeight: 1,
-      }}
-    >
-      榜
-    </span>
-  </div>
+  <TexturedAssetImg
+    src={FLOAT_ICON_ASSETS.rank}
+    alt="排行榜"
+    width={size}
+    height={size}
+    dropShadow="0 2px 5px rgba(0,0,0,0.55)"
+    fallback={
+      <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+        <path d="M12 10L34 14L28 40L8 34L12 10Z" fill="#0284c7" stroke="#0f172a" strokeWidth="2" />
+      </svg>
+    }
+  />
 );
 
 export const FloatChestIcon: React.FC<IconProps> = ({ size = 44 }) => (
   <TexturedAssetImg
     src={FLOAT_ICON_ASSETS.chest}
+    alt="宝箱"
     width={size}
     height={size}
     dropShadow="0 2px 5px rgba(0,0,0,0.55)"
@@ -722,74 +581,24 @@ export const FloatChestIcon: React.FC<IconProps> = ({ size = 44 }) => (
 );
 
 export const FloatSuperNinjaIcon: React.FC<IconProps> = ({ size = 44 }) => (
-  <div
-    style={{
-      position: 'relative',
-      width: size,
-      height: size,
-      borderRadius: 9,
-      background: 'radial-gradient(circle at 38% 32%, #4c1d95 0%, #1e1035 70%, #0d0718 100%)',
-      border: '2px solid #facc15',
-      boxShadow: 'inset 0 1px 4px rgba(255,255,255,0.28), 0 3px 6px rgba(0,0,0,0.6)',
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      pointerEvents: 'none',
-    }}
-  >
-    {/* Subtle fiery accent behind calligraphy */}
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        background: 'radial-gradient(circle at 75% 78%, rgba(249,115,22,0.5) 0%, transparent 55%)',
-      }}
-    />
-    <span
-      className="outline-gold"
-      style={{
-        position: 'relative',
-        zIndex: 1,
-        fontSize: Math.round(size * 0.42),
-        fontWeight: 900,
-        lineHeight: 0.92,
-        letterSpacing: -1,
-      }}
-    >
-      超
-    </span>
-    <span
-      className="outline-gold"
-      style={{
-        position: 'relative',
-        zIndex: 1,
-        fontSize: Math.round(size * 0.42),
-        fontWeight: 900,
-        lineHeight: 0.92,
-        letterSpacing: -1,
-      }}
-    >
-      忍
-    </span>
-    <span
-      style={{
-        position: 'absolute',
-        right: 2,
-        bottom: 1,
-        fontSize: 9,
-        lineHeight: 1,
-      }}
-    >
-      🔥
-    </span>
-  </div>
+  <TexturedAssetImg
+    src={FLOAT_ICON_ASSETS.superNinja}
+    alt="超忍"
+    width={size}
+    height={size}
+    dropShadow="0 2px 5px rgba(0,0,0,0.55)"
+    fallback={
+      <svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+        <rect x="3" y="3" width="42" height="42" rx="9" fill="#2e1065" stroke="#facc15" strokeWidth="2.4" />
+      </svg>
+    }
+  />
 );
 
 export const FloatWheelIcon: React.FC<IconProps> = ({ size = 44 }) => (
   <TexturedAssetImg
     src={FLOAT_ICON_ASSETS.wheel}
+    alt="转盘"
     width={size}
     height={size}
     dropShadow="0 2px 5px rgba(0,0,0,0.55)"
@@ -802,55 +611,24 @@ export const FloatWheelIcon: React.FC<IconProps> = ({ size = 44 }) => (
 );
 
 export const FloatExpIcon: React.FC<IconProps> = ({ size = 44 }) => (
-  <div
-    style={{
-      position: 'relative',
-      width: size,
-      height: size,
-      borderRadius: 9,
-      background: 'radial-gradient(circle at 50% 40%, #a21caf 0%, #581c87 65%, #3b0764 100%)',
-      border: '2px solid #facc15',
-      boxShadow: 'inset 0 1px 4px rgba(255,255,255,0.38), 0 3px 6px rgba(0,0,0,0.55)',
-      overflow: 'hidden',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      pointerEvents: 'none',
-    }}
-  >
-    <div style={{ marginTop: 3, marginLeft: 2 }}>
-      <TexturedAssetImg
-        src={FLOAT_ICON_ASSETS.exp}
-        width={size - 8}
-        height={size - 8}
-        dropShadow="0 1px 2px rgba(0,0,0,0.5)"
-        fallback={
-          <svg width={size - 8} height={size - 8} viewBox="0 0 44 44" fill="none">
-            <path d="M25 6L38 17H31V33H19V17H12L25 6Z" fill="#22c55e" stroke="#052e16" strokeWidth="2" />
-          </svg>
-        }
-      />
-    </div>
-    <span
-      className="outline-white"
-      style={{
-        position: 'absolute',
-        left: 3,
-        top: 2,
-        fontSize: 9.5,
-        fontWeight: 900,
-        lineHeight: 1,
-        letterSpacing: -0.3,
-      }}
-    >
-      EXP
-    </span>
-  </div>
+  <TexturedAssetImg
+    src={FLOAT_ICON_ASSETS.exp}
+    alt="EXP"
+    width={size}
+    height={size}
+    dropShadow="0 2px 5px rgba(0,0,0,0.55)"
+    fallback={
+      <svg width={size} height={size} viewBox="0 0 44 44" fill="none">
+        <path d="M25 6L38 17H31V33H19V17H12L25 6Z" fill="#22c55e" stroke="#052e16" strokeWidth="2" />
+      </svg>
+    }
+  />
 );
 
 export const FloatDailyIcon: React.FC<IconProps> = ({ size = 42 }) => (
   <TexturedAssetImg
     src={FLOAT_ICON_ASSETS.daily}
+    alt="每日奖励"
     width={size}
     height={size}
     dropShadow="0 2px 5px rgba(0,0,0,0.55)"
@@ -863,63 +641,33 @@ export const FloatDailyIcon: React.FC<IconProps> = ({ size = 42 }) => (
 );
 
 export const FloatTradeIcon: React.FC<IconProps> = ({ size = 44 }) => (
-  <div
-    style={{
-      width: size,
-      height: size,
-      borderRadius: 9,
-      background: 'linear-gradient(180deg, #731619 0%, #440b0d 100%)',
-      border: '1.5px solid #e6c496',
-      boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.22), 0 2px 5px rgba(0,0,0,0.58)',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '4px 2px 2px',
-      pointerEvents: 'none',
-    }}
-  >
-    <svg width={Math.round(size * 0.56)} height={Math.round(size * 0.44)} viewBox="0 0 28 22" fill="none">
-      <path d="M14 2V19M8 19H20M5 6H23" stroke="#fffbeb" strokeWidth="2" strokeLinecap="round" />
-      <path d="M5 6L2.5 12H7.5L5 6ZM23 6L20.5 12H25.5L23 6Z" stroke="#fffbeb" strokeWidth="1.5" strokeLinejoin="round" />
-    </svg>
-    <span className="outline-white" style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1 }}>
-      交易
-    </span>
-  </div>
+  <TexturedAssetImg
+    src={FLOAT_ICON_ASSETS.trade}
+    alt="交易"
+    width={size}
+    height={size}
+    dropShadow="0 2px 5px rgba(0,0,0,0.55)"
+    fallback={
+      <svg width={size} height={size} viewBox="0 0 44 44" fill="none">
+        <rect x="3" y="3" width="38" height="38" rx="9" fill="#731619" stroke="#e6c496" strokeWidth="1.8" />
+      </svg>
+    }
+  />
 );
 
 export const FloatInheritIcon: React.FC<IconProps> = ({ size = 44 }) => (
-  <div
-    style={{
-      width: size,
-      height: size,
-      borderRadius: 9,
-      background: 'linear-gradient(180deg, #731619 0%, #440b0d 100%)',
-      border: '1.5px solid #e6c496',
-      boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.22), 0 2px 5px rgba(0,0,0,0.58)',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '4px 2px 2px',
-      pointerEvents: 'none',
-    }}
-  >
-    <svg width={Math.round(size * 0.52)} height={Math.round(size * 0.44)} viewBox="0 0 24 22" fill="none">
-      <path
-        d="M17.5 7.5A6.5 6.5 0 1 0 18.2 13.8"
-        stroke="#fffbeb"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <path d="M18.5 4.2L19.2 9L14.6 8.3" stroke="#fffbeb" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="12" cy="11.5" r="2.1" fill="#fffbeb" />
-    </svg>
-    <span className="outline-white" style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1 }}>
-      继承
-    </span>
-  </div>
+  <TexturedAssetImg
+    src={FLOAT_ICON_ASSETS.inherit}
+    alt="继承"
+    width={size}
+    height={size}
+    dropShadow="0 2px 5px rgba(0,0,0,0.55)"
+    fallback={
+      <svg width={size} height={size} viewBox="0 0 44 44" fill="none">
+        <rect x="3" y="3" width="38" height="38" rx="9" fill="#731619" stroke="#e6c496" strokeWidth="1.8" />
+      </svg>
+    }
+  />
 );
 
 export const FloatEventIcon: React.FC<IconProps> = ({ size = 44 }) => (

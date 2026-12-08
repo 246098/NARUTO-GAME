@@ -72,7 +72,7 @@ export const BattleCanvas: React.FC<BattleCanvasProps> = ({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const bgImg = new Image();
-    bgImg.src = '/assets/bg/battle_arena.jpg';
+    bgImg.src = './assets/bg/battle_arena.jpg';
 
     const portraitMap = new Map<string, HTMLImageElement>();
     for (const c of [...result.playerInitialTeam, ...result.enemyInitialTeam]) {

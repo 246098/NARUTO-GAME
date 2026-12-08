@@ -676,7 +676,6 @@ export function drawBottomDock(
   const activeSlotImg = surface.loadImage(DOCK_BG_ASSETS.activeSlot);
   const cellW = (W - 8) / 6;
   const slotSize = Math.min(cellW - 2, DOCK_H - 8);
-  const iconSize = 54;
 
   DOCK_ITEMS.forEach((item, idx) => {
     const cx = 4 + idx * cellW + cellW / 2;
@@ -699,28 +698,30 @@ export function drawBottomDock(
     const dockAsset = DOCK_ICON_ASSETS[item.id as keyof typeof DOCK_ICON_ASSETS];
     const dockImg = dockAsset ? surface.loadImage(dockAsset) : null;
     if (dockImg) {
-      ctx.drawImage(dockImg, cx - iconSize / 2, y + 3, iconSize, iconSize);
+      const iconW = 58;
+      const iconH = 52;
+      ctx.drawImage(dockImg, cx - iconW / 2, y + 10, iconW, iconH);
     } else {
       drawDockIcon(ctx, item.id, cx, y + 26);
-    }
 
-    // Bold warm-gold label overlapping lower edge of icon
-    const labelY = y + DOCK_H - 11;
-    ctx.save();
-    ctx.font = `900 13.5px ${FONT_FAMILY}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1a0c03';
-    ctx.lineWidth = 3.4;
-    ctx.strokeText(item.label, cx, labelY);
-    const labelGrad = ctx.createLinearGradient(0, labelY - 7, 0, labelY + 7);
-    labelGrad.addColorStop(0, '#fff59d');
-    labelGrad.addColorStop(0.55, '#ffd84d');
-    labelGrad.addColorStop(1, '#f59e0b');
-    ctx.fillStyle = labelGrad;
-    ctx.fillText(item.label, cx, labelY);
-    ctx.restore();
+      // Bold warm-gold label only in vector fallback
+      const labelY = y + DOCK_H - 11;
+      ctx.save();
+      ctx.font = `900 13.5px ${FONT_FAMILY}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#1a0c03';
+      ctx.lineWidth = 3.4;
+      ctx.strokeText(item.label, cx, labelY);
+      const labelGrad = ctx.createLinearGradient(0, labelY - 7, 0, labelY + 7);
+      labelGrad.addColorStop(0, '#fff59d');
+      labelGrad.addColorStop(0.55, '#ffd84d');
+      labelGrad.addColorStop(1, '#f59e0b');
+      ctx.fillStyle = labelGrad;
+      ctx.fillText(item.label, cx, labelY);
+      ctx.restore();
+    }
 
     if (badges[item.id]) {
       const bx = cx + 20;

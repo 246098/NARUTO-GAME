@@ -5,6 +5,7 @@ export const SCENE_ASSETS = {
   farMountains: './assets/scene/far_mountains.png',
   midVillage: './assets/scene/mid_village.png',
   plazaDisc: './assets/scene/plaza_disc.png',
+  lineupScrollBg: './assets/scene/lineup_scroll_bg.png',
 } as const;
 
 export const BUILDING_ASSETS: Record<StationId | 'villageSealBase', string> = {
@@ -13,6 +14,14 @@ export const BUILDING_ASSETS: Record<StationId | 'villageSealBase', string> = {
   relic: './assets/buildings/relic_altar.png',
   dojo: './assets/buildings/dojo_wuguan.png',
   villageSealBase: './assets/buildings/village_seal_base.png',
+};
+
+export const VILLAGE_SEAL_ASSETS: Record<string, string> = {
+  火: './assets/buildings/seal_fire.png',
+  风: './assets/buildings/seal_wind.png',
+  水: './assets/buildings/seal_water.png',
+  土: './assets/buildings/seal_earth.png',
+  雷: './assets/buildings/seal_lightning.png',
 };
 
 export interface StationMeta {

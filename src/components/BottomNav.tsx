@@ -48,9 +48,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
         const Icon = item.icon;
         const isActive = active === item.id;
         return (
-          <button
+            <button
             key={item.id}
             onClick={() => onChange(item.id)}
+            aria-label={item.label}
             className={`home-pressable ${isActive ? 'dock-active-slot' : ''}`}
             style={{
               position: 'relative',
@@ -87,32 +88,15 @@ export const BottomNav: React.FC<BottomNavProps> = ({ active, onChange, badges }
               style={{
                 position: 'relative',
                 zIndex: 1,
-                marginTop: -6,
+                marginTop: 2,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 pointerEvents: 'none',
               }}
             >
-              <Icon size={54} />
+              <Icon size={58} />
             </div>
-            <span
-              className="dock-label-gold"
-              style={{
-                position: 'absolute',
-                bottom: 3,
-                left: 0,
-                right: 0,
-                textAlign: 'center',
-                zIndex: 2,
-                fontSize: 13.5,
-                fontWeight: 900,
-                lineHeight: 1.05,
-                pointerEvents: 'none',
-              }}
-            >
-              {item.label}
-            </span>
             {badges?.[item.id] && (
               <span
                 style={{

@@ -57,7 +57,7 @@ export const NationalWarScreen: React.FC<NationalWarScreenProps> = ({
             textAlign: 'center',
             padding: 16,
             backgroundImage:
-              'linear-gradient(180deg, rgba(20,12,26,0.75), rgba(14,10,20,0.92)), url(/assets/bg/war_map_bg.svg)',
+              'linear-gradient(180deg, rgba(20,12,26,0.75), rgba(14,10,20,0.92)), url(./assets/bg/war_map_bg.jpg)',
             backgroundSize: 'cover',
           }}
         >
@@ -197,7 +197,7 @@ export const NationalWarScreen: React.FC<NationalWarScreenProps> = ({
             style={{
               position: 'relative',
               height: 235,
-              backgroundImage: 'url(/assets/bg/war_map_bg.svg)',
+              backgroundImage: 'url(./assets/bg/war_map_bg.jpg)',
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               overflow: 'hidden',

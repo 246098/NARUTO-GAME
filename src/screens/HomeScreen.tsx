@@ -296,7 +296,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             position: 'relative',
             flex: 1,
             minWidth: 0,
-            background: 'linear-gradient(180deg, #f8edd5 0%, #e7d1a3 100%)',
+            backgroundColor: '#e7d1a3',
+            backgroundImage: `url(${SCENE_ASSETS.lineupScrollBg}), linear-gradient(180deg, #f8edd5 0%, #e7d1a3 100%)`,
+            backgroundSize: '100% 100%',
+            backgroundRepeat: 'no-repeat',
             borderTop: '2px solid #2b2312',
             borderBottom: '2px solid #2b2312',
             padding: '4px 12px',
@@ -523,103 +526,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           }}
         />
 
-        {/* Layer 3: Semicircular Dark-Stone Arena Plaza with Pale Sandstone Outer Curb */}
+        {/* Layer 3: Original APK Stone Arena Plaza Disc */}
         <div
           aria-hidden
           style={{
             position: 'absolute',
-            left: '-14%',
-            right: '-14%',
+            left: '-2%',
+            right: '-2%',
             bottom: 0,
-            height: '44%',
-            borderRadius: '52% 52% 0 0 / 32% 32% 0 0',
-            background:
-              'radial-gradient(ellipse at 50% 62%, #6d5b4d 0%, #52443a 42%, #3a2f27 78%, #261e19 100%)',
-            borderTop: '5px solid #d5c7ab',
-            boxShadow: 'inset 0 6px 14px rgba(0,0,0,0.48), 0 -4px 12px rgba(0,0,0,0.35)',
-            overflow: 'hidden',
+            height: '42%',
             pointerEvents: 'none',
             zIndex: 3,
           }}
         >
-          {/* Concentric stone lane rings + traditional swirl lines + crimson magic circle */}
-          <svg
-            viewBox="0 0 500 240"
-            preserveAspectRatio="none"
-            style={{ width: '100%', height: '100%', display: 'block' }}
-          >
-            {/* Outer lane ring */}
-            <ellipse
-              cx="250"
-              cy="176"
-              rx="236"
-              ry="136"
-              fill="none"
-              stroke="#9a8976"
-              strokeOpacity="0.45"
-              strokeWidth="2.5"
-            />
-            <ellipse
-              cx="250"
-              cy="176"
-              rx="192"
-              ry="110"
-              fill="none"
-              stroke="#8c7a67"
-              strokeOpacity="0.4"
-              strokeWidth="1.8"
-            />
-            {/* Inner lane ring */}
-            <ellipse
-              cx="250"
-              cy="178"
-              rx="132"
-              ry="76"
-              fill="rgba(78, 56, 44, 0.35)"
-              stroke="#a4927f"
-              strokeOpacity="0.45"
-              strokeWidth="2"
-            />
-            {/* Crimson glowing magic circle around central crest */}
-            <ellipse
-              cx="250"
-              cy="182"
-              rx="114"
-              ry="65"
-              fill="rgba(185, 28, 28, 0.14)"
-              stroke="#ef4444"
-              strokeOpacity="0.62"
-              strokeWidth="2.5"
-              strokeDasharray="18 8 6 8"
-            />
-            <ellipse
-              cx="250"
-              cy="182"
-              rx="92"
-              ry="52"
-              fill="none"
-              stroke="#f87171"
-              strokeOpacity="0.5"
-              strokeWidth="1.8"
-            />
-            {/* Decorative white-stone corner cloud curls */}
-            <path
-              d="M112 162C122 154 136 156 138 164C140 172 130 176 124 170"
-              fill="none"
-              stroke="#dfd4c3"
-              strokeOpacity="0.45"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M388 162C378 154 364 156 362 164C360 172 370 176 376 170"
-              fill="none"
-              stroke="#dfd4c3"
-              strokeOpacity="0.45"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </svg>
+          <img
+            src={SCENE_ASSETS.plazaDisc}
+            alt=""
+            draggable={false}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'fill',
+              display: 'block',
+              pointerEvents: 'none',
+              userSelect: 'none',
+            }}
+          />
         </div>
 
         {/* Mid-Foreground Left Cropped Stone Monument + Brazier */}
@@ -689,6 +621,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             spawnStageRipple(e);
             onNavigate('treasure', { treasureSubTab: 'snatch' });
           }}
+          aria-label="夺宝"
           className="portal-btn-textured"
           style={{
             ...portalContainerStyle,
@@ -697,10 +630,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             zIndex: 6,
           }}
         >
-          <PortalTreasureIcon size={58} />
-          <span className="portal-label-gold" style={{ fontSize: 16, lineHeight: 1, marginTop: -12 }}>
-            夺宝
-          </span>
+          <PortalTreasureIcon size={64} />
         </button>
 
         {/* Upper Arc Center: 组织 */}
@@ -710,6 +640,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             spawnStageRipple(e);
             setModal('mansion');
           }}
+          aria-label="组织"
           className="portal-btn-textured"
           style={{
             ...portalContainerStyle,
@@ -718,10 +649,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             zIndex: 6,
           }}
         >
-          <PortalOrgIcon size={80} />
-          <span className="portal-label-org" style={{ fontSize: 19, lineHeight: 1, marginTop: -15 }}>
-            组织
-          </span>
+          <PortalOrgIcon size={86} />
         </button>
 
         {/* Upper Arc Right: 国战 */}
@@ -731,6 +659,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             spawnStageRipple(e);
             onNavigate('war');
           }}
+          aria-label="国战"
           className="portal-btn-textured"
           style={{
             ...portalContainerStyle,
@@ -739,10 +668,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             zIndex: 6,
           }}
         >
-          <PortalWarIcon size={58} />
-          <span className="portal-label-gold" style={{ fontSize: 16, lineHeight: 1, marginTop: -12 }}>
-            国战
-          </span>
+          <PortalWarIcon size={64} />
         </button>
 
         {/* Lower Arc Left: 闯关 */}
@@ -752,6 +678,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             spawnStageRipple(e);
             onNavigate('campaign');
           }}
+          aria-label="闯关"
           className="portal-btn-textured"
           style={{
             ...portalContainerStyle,
@@ -760,10 +687,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             zIndex: 6,
           }}
         >
-          <PortalStageIcon size={54} />
-          <span className="portal-label-gold" style={{ fontSize: 15, lineHeight: 1, marginTop: -11 }}>
-            闯关
-          </span>
+          <PortalStageIcon size={58} />
         </button>
 
         {/* Lower Arc Center: Big Shinobi Village Crest ("火") */}
@@ -785,7 +709,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <PlazaVillageSealSvg
             kanji={village?.kanji ?? '火'}
             color={village?.color ?? '#ef4444'}
-            size={88}
+            size={92}
           />
         </button>
 
@@ -796,6 +720,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             spawnStageRipple(e);
             onNavigate('treasure', { treasureSubTab: 'arena' });
           }}
+          aria-label="竞技"
           className="portal-btn-textured"
           style={{
             ...portalContainerStyle,
@@ -804,10 +729,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             zIndex: 6,
           }}
         >
-          <PortalArenaIcon size={54} />
-          <span className="portal-label-gold" style={{ fontSize: 15, lineHeight: 1, marginTop: -11 }}>
-            竞技
-          </span>
+          <PortalArenaIcon size={58} />
         </button>
 
         {/* ==================== Floating Sky Activity Icons ==================== */}
@@ -832,6 +754,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               sound.playTap();
               onNavigate('treasure', { treasureSubTab: 'arena' });
             }}
+            aria-label="排行榜"
             className="home-pressable"
             style={{ ...floatBtnStyle, pointerEvents: 'auto' }}
           >
@@ -845,17 +768,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 sound.playTap();
                 onNavigate('lineup');
               }}
+              aria-label="经验"
               className="home-pressable"
               style={floatBtnStyle}
             >
               <FloatExpIcon size={43} />
             </button>
 
-            <button onClick={handleCheckIn} className="home-pressable" style={floatBtnStyle}>
-              <FloatDailyIcon size={42} />
-              <span className="float-label-orange" style={{ fontSize: 10.5, lineHeight: 1, marginTop: -7 }}>
-                {checkedInToday ? '已领奖' : '每日奖励'}
-              </span>
+            <button onClick={handleCheckIn} aria-label="每日奖励" className="home-pressable" style={floatBtnStyle}>
+              <FloatDailyIcon size={44} />
+              {checkedInToday && (
+                <span
+                  className="outline-white"
+                  style={{
+                    fontSize: 9.5,
+                    fontWeight: 900,
+                    lineHeight: 1,
+                    background: 'rgba(21, 128, 61, 0.92)',
+                    border: '1px solid #86efac',
+                    borderRadius: 6,
+                    padding: '1px 4px',
+                    marginTop: -6,
+                  }}
+                >
+                  已领
+                </span>
+              )}
               {!checkedInToday && <span style={redDotStyle} />}
             </button>
 
@@ -864,6 +802,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 sound.playTap();
                 onNavigate('shop', { shopSubTab: 'items' });
               }}
+              aria-label="交易"
               className="home-pressable"
               style={floatBtnStyle}
             >
@@ -875,6 +814,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 sound.playTap();
                 setModal('inherit');
               }}
+              aria-label="继承"
               className="home-pressable"
               style={floatBtnStyle}
             >
@@ -886,13 +826,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 sound.playTap();
                 setModal('activity');
               }}
+              aria-label="活动"
               className="home-pressable"
               style={floatBtnStyle}
             >
               <FloatEventIcon size={44} />
-              <span className="float-label-orange" style={{ fontSize: 11.5, lineHeight: 1, marginTop: -8 }}>
-                活动
-              </span>
               <span style={redDotStyle} />
             </button>
           </div>
@@ -910,17 +848,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             zIndex: 7,
           }}
         >
-          <button onClick={() => setModal('activity')} className="home-pressable" style={floatBtnStyle}>
+          <button onClick={() => setModal('activity')} aria-label="百宝箱" className="home-pressable" style={floatBtnStyle}>
             <FloatChestIcon size={44} />
             <span style={redDotStyle} />
           </button>
 
-          <button onClick={() => setModal('codex')} className="home-pressable" style={floatBtnStyle}>
+          <button onClick={() => setModal('codex')} aria-label="超忍" className="home-pressable" style={floatBtnStyle}>
             <FloatSuperNinjaIcon size={44} />
             <span style={redDotStyle} />
           </button>
 
-          <button onClick={handleAdWelfare} className="home-pressable" style={floatBtnStyle}>
+          <button onClick={handleAdWelfare} aria-label="大转盘" className="home-pressable" style={floatBtnStyle}>
             <FloatWheelIcon size={44} />
             <span style={redDotStyle} />
           </button>
@@ -939,11 +877,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             zIndex: 7,
           }}
         >
-          <button onClick={() => setModal('sevenDay')} className="home-pressable" style={floatBtnStyle}>
-            <FloatSevenDayIcon size={42} />
-            <span className="outline-white" style={{ fontSize: 10.5, fontWeight: 900, lineHeight: 1, marginTop: -7 }}>
-              七日目标
-            </span>
+          <button onClick={() => setModal('sevenDay')} aria-label="七日目标" className="home-pressable" style={floatBtnStyle}>
+            <FloatSevenDayIcon size={46} />
           </button>
 
           {/* Framed Captain Portrait + inner bottom "领取" banner */}
@@ -1022,7 +957,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             left: 0,
             right: 0,
             bottom: 0,
-            height: 50,
+            height: 48,
             backgroundColor: 'rgba(32, 18, 11, 0.88)',
             backgroundImage: `url(${SUB_STRIP_BG_ASSET})`,
             backgroundSize: '100% 100%',
@@ -1050,6 +985,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <button
                 key={item.key}
                 onClick={() => handleSubStripClick(item.key)}
+                aria-label={item.label}
                 className="home-pressable"
                 style={{
                   position: 'relative',
@@ -1063,35 +999,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                <div
-                  style={{
-                    position: 'relative',
-                    zIndex: 1,
-                    marginTop: -6,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <SubStripIcon kind={item.key} size={40} />
-                </div>
-                <span
-                  className="sub-strip-label"
-                  style={{
-                    position: 'absolute',
-                    bottom: 1,
-                    left: 0,
-                    right: 0,
-                    textAlign: 'center',
-                    zIndex: 2,
-                    fontSize: 11.5,
-                    lineHeight: 1.05,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  {item.label}
-                </span>
+                <SubStripIcon kind={item.key} size={44} />
               </button>
             ))}
           </div>
